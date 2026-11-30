@@ -373,6 +373,7 @@
                     البريد: <strong id="account-email" dir="ltr" style="display:inline-block;">--</strong>
                 </p>
                 <button class="btn btn-outline btn-sm" onclick="logout()">تسجيل خروج</button>
+                <div style="margin-top:12px;"><button class="btn btn-sm" style="background:#ef4444;color:#fff;" onclick="startDeleteAccount()">🗑️ امسح حسابي</button></div>
             </div>
 
         </div>
@@ -2007,9 +2008,13 @@
 
 
     function startDeleteAccount() {
-        const email = (document.getElementById('login-user').value || '').trim();
-        const pass = document.getElementById('login-pass').value || '';
-        if (!email || !pass) return showToast('اكتبي الإيميل وكلمة السر القديمة الأول، عشان نتأكد إنه حسابك. مش فاكرة الباسورد؟ اضغطي "نسيت الباسورد؟" الأول.');
+        const fu = firebaseReady ? firebase.auth().currentUser : null;
+        let email = '', pass = '';
+        if (!fu) {
+            email = (document.getElementById('login-user').value || '').trim();
+            pass = document.getElementById('login-pass').value || '';
+            if (!email || !pass) return showToast('اكتبي الإيميل وكلمة السر القديمة الأول، عشان نتأكد إنه حسابك. مش فاكرة الباسورد؟ اضغطي "نسيت الباسورد؟" الأول.');
+        }
         if (!firebaseReady) return showToast('المسح محتاج إنترنت');
         const old = document.getElementById('del-acc-overlay'); if (old) old.remove();
         const o = document.createElement('div'); o.id = 'del-acc-overlay';
@@ -2017,7 +2022,7 @@
         o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;direction:rtl;">'
           + '<div style="font-size:40px;">⚠️</div>'
           + '<h3 style="margin:6px 0;color:#ef4444;">مسح الحساب نهائيًا؟</h3>'
-          + '<p style="font-size:13px;color:#475569;line-height:1.7;">هيتمسح الحساب وكل تقدمك (الوجبات والمياه والبيانات) ومش هيرجع تاني. بعدها تقدري تعملي حساب جديد بنفس الإيميل وباسورد جديد.</p>'
+          + '<p style="font-size:13px;color:#475569;line-height:1.7;">هيتمسح الحساب وكل تقدمك (الوجبات والمياه والبيانات) ومش هيرجع تاني. بعدها تقدري تعملي حساب جديد بنفس الإيميل.</p>'
           + '<button id="del-acc-yes" style="width:100%;padding:12px;border:0;border-radius:10px;background:#ef4444;color:#fff;font-weight:bold;margin-top:8px;">أيوه، امسح كل حاجة</button>'
           + '<button id="del-acc-no" style="width:100%;padding:12px;border:0;border-radius:10px;background:#e2e8f0;color:#1e293b;font-weight:bold;margin-top:8px;">لا، رجوع</button></div>';
         document.body.appendChild(o);
@@ -2025,31 +2030,42 @@
         document.getElementById('del-acc-yes').onclick = async () => {
             const yes = document.getElementById('del-acc-yes'); yes.disabled = true; yes.innerText = 'ثانية واحدة...';
             try { await deleteAccountAndRestart(email, pass); o.remove(); }
-            catch (e) { o.remove(); showToast(e && (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-login-credentials') ? 'كلمة السر القديمة غلط. جربي "نسيت الباسورد؟" الأول' : 'معرفتش أمسح الحساب دلوقتي، جربي تاني'); }
+            catch (e) { o.remove(); showToast(e && (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-login-credentials') ? 'كلمة السر غلط. جربي "نسيت الباسورد؟" الأول' : 'معرفتش أمسح الحساب دلوقتي، جربي تاني'); }
         };
     }
 
     async function deleteAccountAndRestart(email, pass) {
-        const cred = await firebase.auth().signInWithEmailAndPassword(email, pass);
-        const user = cred.user, uid = user.uid;
+        let user = firebase.auth().currentUser;
+        if (!user) { const cred = await firebase.auth().signInWithEmailAndPassword(email, pass); user = cred.user; }
+        const uid = user.uid; email = user.email || email;
         const ref = db.collection('users').doc(uid);
         const rm = async (q) => { try { const s = await q.get(); await Promise.all(s.docs.map(d => d.ref.delete().catch(() => {}))); } catch (e) {} };
         await rm(ref.collection('logs'));
         await rm(ref.collection('data'));
         await rm(db.collection('requests').where('uid', '==', uid));
         try { await ref.delete(); } catch (e) {}
-        await user.delete();
+        try { await user.delete(); }
+        catch (e) {
+            if (e && e.code === 'auth/requires-recent-login') {
+                const p = window.prompt('عشان الأمان، اكتبي كلمة السر مرة واحدة بس لتأكيد المسح:');
+                if (!p) throw e;
+                await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, p));
+                await user.delete();
+            } else throw e;
+        }
         try {
             Object.keys(localStorage).filter(k => k.indexOf(uid) !== -1 || k === 'fitpro_user').forEach(k => localStorage.removeItem(k));
         } catch (e) {}
         currentUser = null;
+        showOnboarding('auth-screen');
         document.getElementById('login-pass').value = '';
         switchAuthTab('signup');
         document.getElementById('login-user').value = email;
-        showToast('اتمسح الحساب ✅ دلوقتي اعملي حساب جديد بنفس الإيميل وباسورد جديد');
+        showToast('تم الحذف ✅ تقدري تسجلي من جديد');
     }
 
-    async function resetPassword() {
+    
+async function resetPassword() {
         const em = ((document.getElementById('login-user') || {}).value || '').trim();
         if (!em || !em.includes('@')) return showToast('اكتب إيميلك الأول في خانة الإيميل');
         if (!firebaseReady) return showToast('استرجاع الباسورد محتاج إنترنت');
