@@ -1447,7 +1447,7 @@
                 <div class="logged-meal-card">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span class="meal-tag">${m.slotName}${m.freeDay ? ' • 🍕 فري' : ''}</span>
-                        <span style="color:var(--text-muted); cursor:pointer; font-weight:bold;" onclick="removeMeal(${idx})">⋮ حذف</span>
+                        <span style="color:var(--text-muted); cursor:pointer; font-weight:bold; font-size:24px; line-height:1; padding:2px 12px;" onclick="openMealMenu(${idx})" aria-label="خيارات الوجبة">⋮</span>
                     </div>
                     <div class="meal-row">
                         <div style="flex:1;">
@@ -1529,6 +1529,92 @@
         data.meals.splice(idx, 1);
         saveDayData(data);
     }
+
+    /* ================== قايمة الوجبة (⋮): تعديل / صورة / حذف ================== */
+    function _mmClose() { const o = document.getElementById('meal-menu-ov'); if (o) o.remove(); }
+    function _mmOverlay(inner) {
+        _mmClose();
+        const o = document.createElement('div');
+        o.id = 'meal-menu-ov';
+        o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;display:flex;align-items:flex-end;justify-content:center;direction:rtl;';
+        o.onclick = e => { if (e.target === o) _mmClose(); };
+        o.innerHTML = '<div style="background:var(--card-bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:16px 16px 22px;max-height:90vh;overflow-y:auto;">' + inner + '</div>';
+        document.body.appendChild(o);
+        return o;
+    }
+    function openMealMenu(idx) {
+        const m = getDayData().meals[idx];
+        if (!m) return;
+        const bs = 'display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--bg-color);color:var(--text-main);font-size:15px;font-weight:bold;text-align:right;margin-top:8px;cursor:pointer;';
+        const o = _mmOverlay('<div style="text-align:center;font-size:13px;color:var(--text-muted);" id="mm-title"></div>'
+          + '<button style="' + bs + '" onclick="openMealEdit(' + idx + ')">✏️ تعديل الوجبة</button>'
+          + '<button style="' + bs + '" onclick="pickMealPhoto(' + idx + ')">📷 ' + (m.image ? 'تغيير صورة الوجبة' : 'إضافة صورة للوجبة') + '</button>'
+          + '<button style="' + bs + 'color:#ef4444;" onclick="confirmMealDelete(' + idx + ')">🗑️ حذف الوجبة</button>'
+          + '<button style="' + bs + 'text-align:center;background:#e2e8f0;" onclick="_mmClose()">إلغاء</button>');
+        o.querySelector('#mm-title').textContent = m.name;
+    }
+    function confirmMealDelete(idx) {
+        const m = getDayData().meals[idx];
+        if (!m) return _mmClose();
+        const o = _mmOverlay('<div style="text-align:center;font-size:36px;">⚠️</div><h3 style="text-align:center;margin:6px 0;color:#ef4444;">حذف الوجبة؟</h3><p id="mm-dname" style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:10px;"></p>'
+          + '<button style="width:100%;padding:13px;border:0;border-radius:12px;background:#ef4444;color:#fff;font-weight:bold;font-size:15px;" onclick="_mmClose();removeMeal(' + idx + ')">أيوه، احذفها</button>'
+          + '<button style="width:100%;padding:13px;border:0;border-radius:12px;background:#e2e8f0;color:var(--text-main);font-weight:bold;font-size:15px;margin-top:8px;" onclick="_mmClose()">لا</button>');
+        o.querySelector('#mm-dname').textContent = m.name;
+    }
+    function openMealEdit(idx) {
+        const m = getDayData().meals[idx];
+        if (!m) return _mmClose();
+        const f = (id, label, type) => '<label style="font-size:12px;font-weight:bold;">' + label + '</label><input id="' + id + '" type="' + type + '" style="margin:4px 0 10px;">';
+        const o = _mmOverlay('<h3 style="text-align:center;margin-bottom:10px;">✏️ تعديل الوجبة</h3>'
+          + f('me-name', 'اسم الوجبة', 'text') + f('me-cals', 'السعرات', 'number') + f('me-p', 'بروتين (جم)', 'number') + f('me-c', 'كربوهيدرات (جم)', 'number') + f('me-f', 'دهون (جم)', 'number')
+          + '<button class="btn" onclick="saveMealEdit(' + idx + ')">حفظ</button>'
+          + '<button style="width:100%;padding:13px;border:0;border-radius:12px;background:#e2e8f0;color:var(--text-main);font-weight:bold;margin-top:8px;" onclick="_mmClose()">إلغاء</button>');
+        o.querySelector('#me-name').value = m.name; o.querySelector('#me-cals').value = m.cals;
+        o.querySelector('#me-p').value = m.protein; o.querySelector('#me-c').value = m.carbs; o.querySelector('#me-f').value = m.fats;
+    }
+    function saveMealEdit(idx) {
+        const data = getDayData(), m = data.meals[idx];
+        if (!m) return _mmClose();
+        const name = document.getElementById('me-name').value.trim();
+        const num = id => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : null; };
+        const cals = num('me-cals'), p = num('me-p'), c = num('me-c'), fa = num('me-f');
+        if (!name || cals === null || p === null || c === null || fa === null) return showToast('اكتبي الاسم وأرقام صحيحة');
+        m.name = name; m.cals = cals; m.protein = p; m.carbs = c; m.fats = fa;
+        _mmClose();
+        saveDayData(data);
+        showToast('تم التعديل ✅');
+    }
+    function pickMealPhoto(idx) {
+        _mmClose();
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = () => {
+            const file = inp.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+                    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const url = canvas.toDataURL('image/jpeg', 0.55);
+                    const data = getDayData();
+                    if (!data.meals[idx]) return;
+                    data.meals[idx].image = url;
+                    if (JSON.stringify(data).length > 900000) return showToast('صور اليوم كتير، امسحي صورة قديمة الأول');
+                    saveDayData(data);
+                    showToast('تمت إضافة الصورة 📷');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+        inp.click();
+    }
+
+    
 
     /* ================== إضافة الوجبات ================== */
     function openQuickMealPicker() { document.getElementById('quick-picker-modal').classList.add('open'); }
