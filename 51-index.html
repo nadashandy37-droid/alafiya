@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link id="pwa-manifest" rel="manifest" href="manifest-girl.json">
+    <meta id="pwa-theme" name="theme-color" content="#ec4899">
+    <link id="pwa-apple" rel="apple-touch-icon" href="icon-girl-192.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="العافية">
+    <meta name="description" content="العافية - FitCoach Pro: حساب السعرات والماكروز، وصفات مصرية دايت، ومتابعة يومية مع كابتن ماكس أو كابتن ليزا.">
+    <title>العافية - FitCoach Pro</title>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --primary-dark: #1d4ed8;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --protein-color: #10b981;
+            --fat-color: #f97316;
+            --carb-color: #6366f1;
+            --danger: #ef4444;
+        }
+        body.female-theme {
+            --primary: #ec4899;
+            --primary-light: #fdf2f8;
+            --primary-dark: #be185d;
+            --bg-color: #fdf6f9;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding-bottom: 95px; transition: background-color 0.3s ease; }
+        .app-shell { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+        .hidden { display: none !important; }
+        .onboarding-card { background: var(--card-bg); border-radius: 24px; padding: 25px 20px; margin: 20px 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .btn { background: var(--primary); color: white; border: none; padding: 13px 20px; border-radius: 14px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; transition: 0.2s; margin-top: 10px; }
+        .btn:active { transform: scale(0.98); }
+        .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+        .btn-sm { padding: 7px 14px; font-size: 13px; width: auto; margin-top: 0; border-radius: 10px; }
+        input, select, textarea { width: 100%; padding: 12px 14px; margin: 6px 0 14px; border: 1.5px solid var(--border-color); border-radius: 12px; font-size: 14px; background: #f8fafc; color: var(--text-main); outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+        label { font-size: 13px; font-weight: 600; color: var(--text-main); }
+        .auth-tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+        .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 9px; font-size: 14px; font-weight: bold; cursor: pointer; color: var(--text-muted); }
+        .auth-tab.active { background: white; color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .auth-error { background: #fef2f2; color: #b91c1c; border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 10px; }
+        .auth-note { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 12px; }
+        .gender-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+        .gender-box { border: 2px solid var(--border-color); border-radius: 18px; padding: 18px 10px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .gender-box:active { transform: scale(0.97); }
+        .gender-box.male:hover { border-color: #2563eb; }
+        .gender-box.female:hover { border-color: #ec4899; }
+        .coach-emoji-avatar { border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .max-blue { background: #dbeafe; }
+        .lisa-pink { background: #fce7f3; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 15px 12px; }
+        .page-title { font-size: 20px; font-weight: 800; }
+        .streak-badge { background: #fff7ed; color: #ea580c; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; border: 1px solid #fed7aa; }
+        .streak-badge.off { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; }
+        .streak-badge.off .streak-flame { filter: grayscale(100%); opacity: 0.65; }
+        .week-strip { display: flex; gap: 7px; overflow-x: auto; padding: 4px 15px 12px; }
+        .week-strip::-webkit-scrollbar { display: none; }
+        .day-pill { min-width: 48px; text-align: center; cursor: pointer; }
+        .day-name { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+        .day-num { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; background: white; border: 1.5px solid var(--border-color); }
+        .day-pill.active .day-num { background: #1e293b; color: white; border-color: #1e293b; }
+        body.female-theme .day-pill.active .day-num { background: var(--primary); border-color: var(--primary); }
+        .motivation-banner { display: flex; gap: 12px; align-items: center; background: var(--primary-light); margin: 0 15px 14px; padding: 12px; border-radius: 16px; }
+        .motivation-text strong { font-size: 13px; color: var(--primary-dark); display: block; margin-bottom: 3px; }
+        .motivation-text span { font-size: 12px; color: var(--text-main); line-height: 1.5; display: block; }
+        .badges-row { display: flex; gap: 7px; overflow-x: auto; padding: 0 15px 14px; }
+        .badges-row::-webkit-scrollbar { display: none; }
+        .badge-chip { white-space: nowrap; font-size: 11px; font-weight: bold; padding: 6px 11px; border-radius: 20px; background: #f1f5f9; color: #94a3b8; border: 1px solid var(--border-color); cursor: pointer; }
+        .badge-chip.unlocked { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+        .dashboard-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; padding: 0 15px; }
+        .macros-stack { display: flex; flex-direction: column; gap: 10px; }
+        .macro-card { background: var(--card-bg); border-radius: 16px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .macro-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .macro-title { font-size: 12px; font-weight: bold; }
+        .macro-nums { font-size: 11px; color: var(--text-muted); }
+        .segmented-bar { display: flex; gap: 3px; height: 9px; }
+        .seg { flex: 1; background: #e2e8f0; border-radius: 3px; }
+        .seg.filled.protein { background: var(--protein-color); }
+        .seg.filled.fat { background: var(--fat-color); }
+        .seg.filled.carb { background: var(--carb-color); }
+        .cal-ring-card { background: var(--card-bg); border-radius: 16px; padding: 14px 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.03); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .ring-wrapper { position: relative; width: 115px; height: 115px; }
+        .ring-svg { transform: rotate(-90deg); width: 115px; height: 115px; }
+        .ring-bg { fill: none; stroke: #e2e8f0; stroke-width: 10; stroke-dasharray: 4 3; }
+        .ring-progress { fill: none; stroke: var(--primary); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 301.6; stroke-dashoffset: 301.6; transition: stroke-dashoffset 0.5s ease; }
+        .ring-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 26px; }
+        .rem-cals-num { font-size: 22px; font-weight: 800; margin-top: 6px; }
+        .rem-cals-label { font-size: 11px; color: var(--text-muted); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 15px 10px; }
+        .logged-meal-card { background: var(--card-bg); border-radius: 16px; padding: 14px; margin: 0 15px 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .meal-tag { font-size: 10px; background: var(--primary-light); color: var(--primary-dark); padding: 3px 8px; border-radius: 6px; font-weight: bold; }
+        .meal-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
+        .meal-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+        .meal-macros-mini { display: flex; gap: 8px; font-size: 10px; color: var(--text-muted); margin-top: 4px; flex-wrap: wrap; }
+        .add-fab { position: fixed; bottom: 85px; left: 20px; width: 56px; height: 56px; border-radius: 50%; background: #1e293b; color: white; font-size: 28px; border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.2); z-index: 100; }
+        body.female-theme .add-fab { background: var(--primary); }
+        .bottom-nav-container { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; padding: 10px 14px 16px; z-index: 100; }
+        .nav-pill-bar { flex: 1; max-width: 480px; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border-radius: 24px; display: flex; justify-content: space-around; padding: 8px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 6px 14px; border-radius: 16px; cursor: pointer; }
+        .nav-item.active { color: var(--primary); background: var(--primary-light); }
+        .nav-icon { font-size: 18px; }
+        .search-bar-box { padding: 0 15px 12px; }
+        .filter-chips { display: flex; gap: 7px; overflow-x: auto; padding: 0 15px 14px; }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .chip { white-space: nowrap; font-size: 12px; font-weight: bold; padding: 7px 13px; border-radius: 20px; background: white; color: var(--text-muted); border: 1.5px solid var(--border-color); cursor: pointer; }
+        .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .recipes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 15px; }
+        .recipe-card { background: var(--card-bg); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); cursor: pointer; }
+        .recipe-img-box { position: relative; height: 100px; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 44px; }
+        .recipe-fav { position: absolute; top: 8px; left: 8px; font-size: 14px; }
+        .recipe-time-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.55); color: white; font-size: 10px; padding: 3px 8px; border-radius: 8px; }
+        .recipe-info { padding: 10px; }
+        .recipe-title { font-size: 13px; font-weight: bold; margin-bottom: 4px; line-height: 1.4; }
+        .recipe-meta { font-size: 11px; color: var(--primary-dark); font-weight: bold; }
+        .grocery-item { background: var(--card-bg); border-radius: 14px; padding: 12px 14px; margin: 0 15px 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.03); font-size: 14px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.7); z-index: 1000; align-items: flex-end; justify-content: center; }
+        .modal.open { display: flex; }
+        .modal-sheet { background: white; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 20px; max-height: 88vh; overflow-y: auto; }
+        .tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+        .tab-btn { flex: 1; border: none; background: transparent; padding: 9px 2px; border-radius: 9px; font-size: 12px; font-weight: bold; cursor: pointer; color: var(--text-muted); }
+        .tab-btn.active { background: white; color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .quick-meal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .quick-meal-btn { background: white; border: 1.5px solid var(--border-color); border-radius: 16px; padding: 16px 8px; font-size: 14px; font-weight: bold; cursor: pointer; color: var(--text-main); }
+        .quick-meal-btn:active { border-color: var(--primary); background: var(--primary-light); }
+        .celebrate-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: #1e293b; color: #fff; padding: 11px 18px; border-radius: 18px; font-size: 13px; font-weight: bold; z-index: 2000; transition: transform 0.4s ease; max-width: 90%; text-align: center; }
+        .celebrate-toast.show { transform: translateX(-50%) translateY(0); }
+        .ai-card { background: var(--primary-light); padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+        .ai-card-title { font-size: 12px; font-weight: bold; color: var(--primary-dark); margin-bottom: 5px; }
+        .ai-card-details { font-size: 12px; margin-bottom: 8px; line-height: 1.7; }
+        .ai-card-nums { display: flex; justify-content: space-between; background: white; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: bold; }
+        #barcode-reader { width: 100%; border-radius: 12px; overflow: hidden; background: #0f172a; }
+        #barcode-reader video { border-radius: 12px; }
+        .sync-pill { font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="celebrate-toast" class="celebrate-toast"></div>
+            <p style="text-align:center; font-size:11px; color:var(--text-muted); padding:8px 15px 16px;">📷 صور الوصفات من Wikimedia Commons برخص حرة — القائمة كاملة في ملف CREDITS.md</p>
+<div class="app-shell">
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="auth-screen" class="onboarding-card">
+        <h2 style="text-align: center; margin-bottom: 8px;">أهلاً بيك في العافية 💪</h2>
+        <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">سجل دخولك أو اعمل حساب جديد، وتقدمك هيتحفظ على حسابك من أي جهاز</p>
+        <div class="auth-tabs">
+            <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">تسجيل دخول</div>
+            <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">حساب جديد</div>
+        </div>
+        <div id="auth-error" class="auth-error hidden"></div>
+        <div id="signup-name-box" class="hidden">
+            <label>الاسم</label>
+            <input type="text" id="login-name" placeholder="اكتب اسمك...">
+        </div>
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="login-user" placeholder="example@mail.com" dir="ltr" style="text-align:right;">
+        <label>كلمة السر</label>
+        <p style="font-size:12px; color:var(--text-muted); margin:2px 0 6px;">🔒 اختار باسورد جديد خاص بالموقع، مش باسورد إيميلك. متخزن مشفر ومحدش يقدر يشوفه.</p>
+                <input type="password" id="login-pass" placeholder="6 حروف أو أرقام على الأقل" dir="ltr" style="text-align:right;">
+                <div style="text-align:left; margin-top:4px; margin-bottom:4px;"><span style="font-size:12px; color:var(--primary); cursor:pointer; font-weight:bold;" onclick="resetPassword()">نسيت الباسورد؟</span></div>
+        <button class="btn" id="auth-btn" onclick="handleAuth()">تسجيل الدخول</button>
+        <p class="auth-note">بياناتك محفوظة على حسابك الشخصي بأمان 🔒</p>
+    </div>
+
+    <!-- شاشة اختيار الجنس والكابتن -->
+    <div id="gender-screen" class="onboarding-card hidden">
+        <h2 style="text-align: center; margin-bottom: 8px;">اختار كابتنك الشخصي</h2>
+        <p style="text-align: center; color: var(--text-muted); font-size: 13px;">تصميم البرنامج كله هيتغير حسب اختيارك</p>
+        <div class="gender-grid">
+            <div class="gender-box male" onclick="selectGender('male')">
+                <div class="coach-emoji-avatar max-blue" style="width:84px;height:84px;font-size:44px;margin:0 auto 8px;overflow:hidden;border-radius:50%;"><img src="captain-max.jpg" alt="كابتن ماكس" style="width:100%;height:100%;object-fit:cover;"></div>
+                <h3 style="color: #2563eb;">ذكر</h3>
+                <p style="font-size: 12px; color: #64748b;">كابتن ماكس • ثيم أزرق</p>
+            </div>
+            <div class="gender-box female" onclick="selectGender('female')">
+                <div class="coach-emoji-avatar lisa-pink" style="width:84px;height:84px;font-size:44px;margin:0 auto 8px;overflow:hidden;border-radius:50%;"><img src="captain-lisa.jpg" alt="كابتن ليزا" style="width:100%;height:100%;object-fit:cover;"></div>
+                <h3 style="color: #ec4899;">أنثى</h3>
+                <p style="font-size: 12px; color: #64748b;">كابتن ليزا • ثيم بينك</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة البيانات -->
+    <div id="setup-screen" class="onboarding-card hidden">
+        <h2 id="setup-title" style="margin-bottom: 12px;">بياناتك لحساب السعرات</h2>
+        <label>عندك كام سنة؟</label>
+        <input type="number" id="user-age" placeholder="مثال: 23">
+        <label>طولك كام سم؟</label>
+        <input type="number" id="user-height" placeholder="مثال: 165">
+        <label>وزنك الحالي كام كيلو؟</label>
+        <input type="number" id="user-weight" placeholder="مثال: 75">
+        <label>هدفك تنزل كام كيلو؟ (الوزن اللي عايز توصله)</label>
+        <input type="number" id="target-weight" placeholder="مثال: 65">
+        <label>حركتك اليومية عاملة إزاي؟</label>
+        <select id="user-activity">
+            <option value="1.2">كسول (حركة قليلة خالص)</option>
+            <option value="1.55" selected>وسط (حركة متوسطة أو تمرين 3 أيام)</option>
+            <option value="1.725">رياضي (تمرين مستمر 5-6 أيام)</option>
+        </select>
+        <button class="btn" onclick="saveProfile()">ابدأ رحلتك 🚀</button>
+    </div>
+
+    <!-- التطبيق -->
+    <div id="main-app" class="hidden">
+
+        <div id="page-log" class="app-page">
+            <div class="top-header">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <div id="streak-badge-1" class="streak-badge off"><span class="streak-flame">🔥</span> <span id="streak-days">0</span></div>
+            <button class="btn btn-outline btn-sm" style="margin:8px 15px 0; width:auto;" onclick="switchPage('plan', null)">🎯 هدفي وسعراتي</button>
+
+                    <button class="btn btn-outline btn-sm" onclick="logout()" title="تسجيل خروج">خروج</button>
+                </div>
+                <div class="page-title">السجل</div>
+                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;" id="free-day-pill">كل 7 أيام فري</div>
+                <button id="install-btn" class="btn btn-outline btn-sm hidden" style="margin:6px 15px 0; width:auto;" onclick="installApp()">📲 ثبت التطبيق على موبايلك</button>
+            </div>
+
+            <div id="free-day-banner" class="hidden" style="background:#fef3c7; color:#b45309; padding:8px 12px; margin:0 15px 10px; border-radius:12px; font-size:12px; text-align:center; font-weight:bold;">
+                🎉 النهاردة يومك الفري! مسموح +500 سعرة زيادة بس (<span id="free-day-limit"></span> سعرة إجمالي).. صور أكلك ومتبوظش الدنيا 😄
+            </div>
+
+            <div class="week-strip" id="week-strip"></div>
+
+            <div class="motivation-banner" id="auto-motivation-banner" style="flex-wrap:wrap;">
+                <div id="log-coach-avatar" class="coach-emoji-avatar max-blue" style="width:52px;height:52px;font-size:28px;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;">👦</div>
+                <div class="motivation-text">
+                    <strong id="mot-coach-title">كابتن ماكس يتابع تقدمك 🔥</strong>
+                    <span id="mot-coach-msg">كل خطوة ثابتة النهاردة بتقربك لهدفك!</span>
+                </div>
+                <div style="flex-basis:100%; display:flex; gap:8px; margin-top:10px;">
+                    <input id="coach-q" placeholder="اسأل كابتنك أي حاجة عن أكلك..." style="flex:1; margin:0; padding:9px 12px; font-size:13px;" onkeydown="if(event.key==='Enter')askCoach()">
+                    <button class="btn" style="width:auto; margin:0; padding:9px 16px; font-size:13px;" onclick="askCoach()">اسأل 💬</button>
+                </div>
+                <div id="coach-a" style="flex-basis:100%; font-size:13px; line-height:1.7; color:var(--text-main); display:none; background:var(--bg-color); padding:9px 12px; border-radius:10px; margin-top:8px;"></div>
+            </div>
+
+            <div class="badges-row" id="badges-row">
+                <div class="badge-chip" id="badge-streak" onclick="showStreakBadgeInfo()">🔥 <span id="badge-streak-count">0</span> أيام التزام</div>
+                <div class="badge-chip" id="badge-protein" onclick="showToast('🥩 اجمع بروتينك اليومي لدعم العضلات والشبع')">🥩 بطل البروتين</div>
+                <div class="badge-chip" id="badge-water" onclick="showToast('💧 اشرب 8 أكواب مياه لرفع معدل الحرق')">💧 بطل المياه (8/8)</div>
+                <div class="badge-chip unlocked" onclick="showToast('🇪🇬 وصفات مصرية دايت جاهزة بمقادير مضبوطة')">🇪🇬 أكل مصري دايت</div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="macros-stack">
+                    <div class="macro-card">
+                        <div class="macro-top">
+                            <span class="macro-title">🥩 بروتين</span>
+                            <span class="macro-nums"><span id="p-target">120</span> g / <strong id="p-eaten">0</strong></span>
+                        </div>
+                        <div class="segmented-bar" id="bar-protein"></div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-top">
+                            <span class="macro-title">💧 دهون</span>
+                            <span class="macro-nums"><span id="f-target">55</span> g / <strong id="f-eaten">0</strong></span>
+                        </div>
+                        <div class="segmented-bar" id="bar-fat"></div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-top">
+                            <span class="macro-title">🌾 كربوهيدرات</span>
+                            <span class="macro-nums"><span id="c-target">180</span> g / <strong id="c-eaten">0</strong></span>
+                        </div>
+                        <div class="segmented-bar" id="bar-carb"></div>
+                    </div>
+                </div>
+                <div class="cal-ring-card">
+                    <div class="ring-wrapper">
+                        <svg class="ring-svg" viewBox="0 0 120 120">
+                            <circle class="ring-bg" cx="60" cy="60" r="48"></circle>
+                            <circle class="ring-progress" id="cal-ring-circle" cx="60" cy="60" r="48"></circle>
+                        </svg>
+                        <div class="ring-icon">🔥</div>
+                    </div>
+                    <div class="rem-cals-num" id="rem-cals">1800</div>
+                    <div class="rem-cals-label">السعرات المتبقية ليك النهاردة</div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <strong style="font-size: 16px;">وجبات النهاردة</strong>
+                <span style="font-size: 14px; font-weight: bold; color: var(--primary-dark);"><span id="total-eaten-cals">0</span> سعرة</span>
+            </div>
+
+            <div id="logged-meals-list"></div>
+
+            <div class="logged-meal-card" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong style="font-size:14px;">💧 شرب المياه</strong>
+                    <div style="font-size:12px; color:var(--text-muted);"><span id="water-val">0</span> من 8 أكواب</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-outline btn-sm" onclick="changeWater(-1)">-</button>
+                    <button class="btn btn-sm" onclick="changeWater(1)">+ كوب</button>
+                </div>
+            </div>
+
+            <div class="sync-pill" id="sync-status"></div>
+            <button class="add-fab" onclick="openQuickMealPicker()">+</button>
+        </div>
+
+        <div id="page-recipes" class="app-page hidden">
+            <div class="top-header">
+                <div id="streak-badge-2" class="streak-badge off"><span class="streak-flame">🔥</span> <span id="streak-days-2">0</span></div>
+                <div class="page-title">وصفات مصرية دايت</div>
+                <div id="header-coach-avatar" class="coach-emoji-avatar max-blue" style="width:36px;height:36px;font-size:20px;">👦</div>
+            </div>
+            <div class="search-bar-box">
+                <input type="text" id="recipe-search" placeholder="🔍 ابحث عن وصفة (كشري، مسقعة، بانيه، فول...)" oninput="renderRecipes()" style="margin:0; background:white;">
+            </div>
+            <div class="filter-chips">
+                <div class="chip active" onclick="filterRecipes('all', this)">الكل</div>
+                <div class="chip" onclick="filterRecipes('فطار', this)">🍳 فطار</div>
+                <div class="chip" onclick="filterRecipes('غداء', this)">🍗 غداء</div>
+                <div class="chip" onclick="filterRecipes('عشاء', this)">🥗 عشاء</div>
+                <div class="chip" onclick="filterRecipes('سناك', this)">🍮 حلويات وسناك</div>
+            </div>
+            <div class="recipes-grid" id="recipes-grid"></div>
+        </div>
+
+        <div id="page-plan" class="app-page hidden">
+            <div class="top-header">
+                <div class="page-title">🎯 هدفي وخطتي</div>
+                <button class="btn btn-outline btn-sm" onclick="logout()">خروج</button>
+            </div>
+            <div class="logged-meal-card" style="margin: 12px 15px;">
+                <h3 style="margin-bottom: 8px;">🎯 هدفك مع <span id="plan-coach-name">كابتن ماكس</span></h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+                    الوزن الحالي: <strong id="plan-curr-w">--</strong> كجم | الوزن المستهدف: <strong id="plan-target-w">--</strong> كجم
+                </p>
+                <div style="display:flex; gap:8px;">
+                    <input type="number" id="plan-new-weight" placeholder="سجل وزنك الجديد..." style="margin:0;">
+                    <button class="btn btn-sm" onclick="updateUserWeight()">تحديث</button>
+                </div>
+            </div>
+            <div class="logged-meal-card" style="margin: 12px 15px;">
+                <h3 style="margin-bottom: 8px;">📊 توزيع سعراتك اليومية</h3>
+                <p style="font-size: 13px; line-height: 1.8;">
+                    • السعرات اليومية: <strong id="plan-cals">--</strong> سعرة<br>
+                    • البروتين المطلوب: <strong id="plan-p">--</strong> جرام<br>
+                    • الكربوهيدرات: <strong id="plan-c">--</strong> جرام<br>
+                    • الدهون الصحية: <strong id="plan-f">--</strong> جرام
+                </p>
+            </div>
+            <div class="logged-meal-card" style="margin: 12px 15px;">
+                <h3 style="margin-bottom: 8px;">👤 حسابك</h3>
+                <p style="font-size: 13px; line-height: 1.8; color: var(--text-muted);">
+                    الاسم: <strong id="account-name">--</strong><br>
+                    البريد: <strong id="account-email" dir="ltr" style="display:inline-block;">--</strong>
+                </p>
+                <button class="btn btn-outline btn-sm" onclick="logout()">تسجيل خروج</button>
+            </div>
+
+        </div>
+
+        <div id="page-grocery" class="app-page hidden">
+            <div class="top-header">
+                <div class="page-title">قائمة البقالة 🛒</div>
+                <button class="btn btn-outline btn-sm" onclick="clearGrocery()">مسح الكل</button>
+            </div>
+            <p style="padding: 0 16px 12px; font-size: 13px; color: var(--text-muted);">أي وصفة دايت تعجبك تقدر تضيف مقاديرها هنا بضغطة واحدة عشان تشتريها!</p>
+            <div style="padding: 0 15px; display:flex; gap:8px; margin-bottom:12px;">
+                <input type="text" id="new-grocery-item" placeholder="أضف طلب للبقالة..." style="margin:0;">
+                <button class="btn btn-sm" onclick="addManualGrocery()">+ أضف</button>
+            </div>
+            <div id="grocery-list"></div>
+        </div>
+
+
+        <div id="page-requests" class="app-page hidden">
+            <div class="page-header" style="padding:15px 15px 5px;">
+                <h2 class="page-title">📮 طلباتك واقتراحاتك</h2>
+                <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">اكتب أي حاجة محتاجها في التطبيق أو اقتراح وصفة، والكابتن هيرد عليك هنا.</p>
+            </div>
+            <div style="padding: 0 15px;">
+                <textarea id="new-request-text" rows="3" placeholder="اكتب طلبك أو اقتراحك هنا..." style="width:100%; border:1.5px solid var(--border-color); border-radius:14px; padding:12px; font-family:inherit; font-size:14px; resize:vertical; background:var(--card-bg,#fff); color:var(--text-main);"></textarea>
+                <button class="btn" onclick="submitRequest()">📨 ابعت الطلب</button>
+            </div>
+            <div id="requests-list" style="padding: 0 15px; margin-top:10px;"></div>
+            <div id="requests-admin" class="hidden" style="padding: 0 15px; margin-top:18px;">
+                <h3 style="font-size:16px; margin-bottom:8px;">👑 كل طلبات المستخدمين (أدمن)</h3>
+                <div id="requests-admin-list"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav-container">
+            <div class="nav-pill-bar">
+                <div class="nav-item" onclick="switchPage('recipes', this)">
+                    <span class="nav-icon">🍴</span>
+                    <span>وصفات</span>
+                </div>
+                <div class="nav-item" onclick="switchPage('requests', this)">
+                    <span class="nav-icon">📮</span>
+                    <span>طلبات</span>
+                </div>
+                <div class="nav-item active" onclick="switchPage('log', this)">
+                    <span class="nav-icon">📋</span>
+                    <span>سجل</span>
+                </div>
+                <div class="nav-item" onclick="switchPage('grocery', this)">
+                    <span class="nav-icon">🛒</span>
+                    <span>البقالة</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- اختيار الوجبة -->
+<div id="quick-picker-modal" class="modal" onclick="if(event.target===this) closeQuickPicker()">
+    <div style="width:100%; max-width:450px; padding: 20px;">
+        <div class="quick-meal-grid">
+            <button class="quick-meal-btn" onclick="openAddFoodModal('breakfast', 'الإفطار')">🌅 الإفطار</button>
+            <button class="quick-meal-btn" onclick="openAddFoodModal('lunch', 'الغداء')">☀️ الغداء</button>
+            <button class="quick-meal-btn" onclick="openAddFoodModal('dinner', 'العشاء')">🌙 العشاء</button>
+            <button class="quick-meal-btn" onclick="openAddFoodModal('snack', 'وجبة خفيفة')">🍎 وجبة خفيفة</button>
+        </div>
+        <button class="quick-meal-btn" style="width:100%; margin-bottom:12px;" onclick="openAddFoodModal('drinks', 'المشروبات')">☕ المشروبات</button>
+        <button onclick="closeQuickPicker()" style="width:48px; height:48px; border-radius:14px; background:#1e293b; color:white; border:none; font-size:20px; cursor:pointer;">✕</button>
+    </div>
+</div>
+
+<!-- إضافة وجبة -->
+<div id="add-food-modal" class="modal">
+    <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h3 id="add-modal-title">إضافة إلى الإفطار</h3>
+            <button onclick="closeAddFoodModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchAddTab('text', this)">✍️ اوصف وجبتك</button>
+            <button class="tab-btn" onclick="switchAddTab('photo', this)">📸 تصوير</button>
+            <button class="tab-btn" onclick="switchAddTab('barcode', this)">📊 باركود</button>
+        </div>
+
+        <div id="add-tab-text">
+            <textarea id="food-desc-input" rows="3" placeholder="مثال: نص رغيف بلدي مع معلقة جبنة معلبة وكوب شاي بلبن" oninput="liveAnalyzeMeal()"></textarea>
+            <div id="live-ai-box" class="ai-card hidden">
+                <div class="ai-card-title">🤖 تحليل الكابتن التلقائي:</div>
+                <div id="live-ai-details" class="ai-card-details"></div>
+                <div class="ai-card-nums">
+                    <span>🔥 <span id="ai-cals">0</span> سعرة</span>
+                    <span>🥩 <span id="ai-p">0</span>g</span>
+                    <span>🌾 <span id="ai-c">0</span>g</span>
+                    <span>💧 <span id="ai-f">0</span>g</span>
+                </div>
+            </div>
+            <button class="btn" onclick="confirmAddTextMeal()">احسب وأضف للسجل ✅</button>
+        </div>
+
+        <div id="add-tab-photo" class="hidden">
+            <input type="file" id="meal-photo-file" accept="image/*" capture="environment" onchange="handlePhotoUpload()">
+            <div id="photo-preview-area" style="text-align:center; margin:10px 0;"></div>
+            <div id="photo-desc-box" class="hidden">
+                <label style="font-size:13px;">اوصف اللي في الصورة عشان الكابتن يحسب سعراتها:</label>
+                <textarea id="photo-desc-input" rows="2" placeholder="مثال: ربع فرخة مشوية مع 4 معالق رز وسلطة" oninput="liveAnalyzePhotoMeal()"></textarea>
+            </div>
+            <div id="photo-ai-card" class="ai-card hidden">
+                <div class="ai-card-title">🤖 تحليل الكابتن من وصفك:</div>
+                <div id="photo-ai-details" class="ai-card-details"></div>
+                <div class="ai-card-nums" style="margin-bottom:10px;">
+                    <span>🔥 <span id="photo-cals">0</span> سعرة</span>
+                    <span>🥩 <span id="photo-p">0</span>g</span>
+                    <span>🌾 <span id="photo-c">0</span>g</span>
+                    <span>💧 <span id="photo-f">0</span>g</span>
+                </div>
+                <button class="btn" onclick="confirmAddPhotoMeal()">إضافة الوجبة المصورة 📸</button>
+            </div>
+        </div>
+
+        <div id="add-tab-barcode" class="hidden">
+            <button class="btn" onclick="openBarcodeScanner()">📷 افتح الكاميرا وامسح الباركود</button>
+            <div style="text-align:center; color:var(--text-muted); font-size:12px; margin:12px 0 6px;">أو اكتب رقم الباركود تحت المنتج:</div>
+            <div style="display:flex; gap:8px;">
+                <input type="number" id="barcode-manual" placeholder="مثال: 6224001234567" dir="ltr" style="margin:0; text-align:left;">
+                <button class="btn btn-sm" onclick="lookupBarcode(document.getElementById('barcode-manual').value)">بحث</button>
+            </div>
+            <div id="barcode-status" style="font-size:12px; color:var(--text-muted); text-align:center; margin-top:10px;"></div>
+            <div id="barcode-ai-card" class="ai-card hidden" style="margin-top:12px;">
+                <div class="ai-card-title">📦 المنتج اتعرف عليه:</div>
+                <strong id="barcode-meal-name"></strong>
+                <p id="barcode-meal-stats" style="font-size:13px; margin:6px 0;"></p>
+                <label style="font-size:12px;">كم جرام أكلت منه؟</label>
+                <input type="number" id="barcode-grams" value="100" oninput="rescaleBarcode()" style="margin:6px 0;">
+                <button class="btn" onclick="confirmAddBarcodeMeal()">إضافة المنتج 📊</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ماسح الباركود -->
+<div id="barcode-scanner-modal" class="modal" style="align-items:center;">
+    <div class="modal-sheet" style="border-radius:24px; margin:0 15px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3>وجه الكاميرا على الباركود 📷</h3>
+            <button onclick="closeBarcodeScanner()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+        </div>
+        <div id="barcode-reader"></div>
+        <p id="scanner-hint" style="font-size:12px; color:var(--text-muted); text-align:center; margin-top:10px;">ثبت الموبايل على الباركود لحد ما يتقري</p>
+    </div>
+</div>
+
+<!-- تفاصيل الوصفة -->
+<div id="recipe-detail-modal" class="modal">
+    <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span id="rd-category" class="meal-tag">غداء دايت</span>
+            <button onclick="closeRecipeModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+        </div>
+        <div style="text-align:center; font-size:56px; margin:8px 0;" id="rd-emoji">🍲</div>
+        <h2 id="rd-title" style="text-align:center; margin-bottom:6px;">اسم الوصفة</h2>
+        <div style="display:flex; justify-content:center; gap:15px; font-size:13px; color:var(--primary-dark); font-weight:bold; margin-bottom:15px;">
+            <span>⏱️ <span id="rd-time">20 دقيقة</span></span>
+            <span>🔥 <span id="rd-cals">350</span> سعرة</span>
+            <span>🥩 <span id="rd-protein">30</span>g بروتين</span>
+        </div>
+        <h4 style="margin-bottom:8px;">🛒 المقادير:</h4>
+        <ul id="rd-ingredients" style="padding-right:20px; font-size:14px; line-height:1.8; margin-bottom:15px;"></ul>
+        <h4 style="margin-bottom:8px;">👩🏽‍🍳 طريقة التحضير الصحية:</h4>
+        <p id="rd-steps" style="font-size:14px; line-height:1.7; color:var(--text-main); background:var(--bg-color); padding:12px; border-radius:12px; margin-bottom:15px;"></p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button class="btn btn-outline" onclick="addRecipeToGrocery()">🛒 أضف للبقالة</button>
+            <button class="btn" onclick="logRecipeAsMeal()">✅ أكلتها (أضف للسجل)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* ================== الإعدادات ================== */
+    const firebaseConfig = {
+        apiKey: "AIzaSyDIhjg8Hi54rRYXbeUwvirDb9Z7gHm5Ti8",
+        authDomain: "alafiya-fitcoach.firebaseapp.com",
+        projectId: "alafiya-fitcoach",
+        storageBucket: "alafiya-fitcoach.firebasestorage.app",
+        messagingSenderId: "617583742015",
+        appId: "1:617583742015:web:70a18f40c40301c1f9bc8a"
+    };
+
+    let db = null;
+    let firebaseReady = false;
+    try {
+        if (window.firebase && firebaseConfig.apiKey) {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            firebaseReady = true;
+        }
+    } catch (e) { firebaseReady = false; }
+
+    /* ================== الحالة ================== */
+    let currentUser = null;
+    let authMode = 'login';
+    let selectedDate = toLocalIso(new Date());
+    let activeMealSlot = { id: 'breakfast', name: 'الإفطار' };
+    let currentRecipeFilter = 'all';
+    let selectedRecipe = null;
+    let liveParsedData = null;
+    let photoParsedData = null;
+    let photoImageData = null;
+    let barcodeParsedData = null;
+    let barcodeScanner = null;
+
+    /* ================== بنك رسائل الكابتن (صارم، محترم، مصري) ================== */
+    const COACH_BANK = {
+        greetMorning: [
+            { m: 'صباح الفل يا بطل ☀️ يوم جديد يعني التزام جديد. سجل فطارك أول حاجة، مفيش تأجيل.', f: 'صباح الفل يا بطلة ☀️ يوم جديد يعني التزام جديد. سجلي فطارك أول حاجة، مفيش تأجيل.' },
+            { m: 'الصبح بدري يا كابتن. اللي بيسجل أكله من أول اليوم هو اللي بيوصل. يلا نبدأ.', f: 'الصبح بدري يا قمر. اللي بتسجل أكلها من أول اليوم هي اللي بتوصل. يلا نبدأ.' },
+            { m: 'يومك لسه فاضي في السجل. املى الفراغ ده بالتزام، مش بالأعذار 💪', f: 'يومك لسه فاضي في السجل. املي الفراغ ده بالتزام، مش بالأعذار 🌸' },
+            { m: 'قاعدة ثابتة: فطار متسجل = يوم تحت السيطرة. ابدا صح.', f: 'قاعدة ثابتة: فطار متسجل = يوم تحت السيطرة. ابدئي صح.' },
+            { m: 'مفيش يوم اسمه "مش هسجل". كل يوم بيتسجل، وكل وجبة ليها حساب. يلا يا بطل.', f: 'مفيش يوم اسمه "مش هسجل". كل يوم بيتسجل، وكل وجبة ليها حساب. يلا يا بطلة.' },
+            { m: 'الميزان بيحب اللي بيلتزم الصبح قبل الليل. سجل فطارك دلوقتي.', f: 'الميزان بيحب اللي بتلتزم الصبح قبل الليل. سجلي فطارك دلوقتي.' },
+            { m: 'أنا موجود كل يوم، ومش هسكت عن أي وجبة ناقصة. ابدأ يومك صح 💪', f: 'أنا موجودة كل يوم، ومش هسكت عن أي وجبة ناقصة. ابدئي يومك صح 🌸' },
+            { m: 'خطتك محسوبة بالمللي. أول خطوة النهاردة: تسجل أول حاجة تاكلها.', f: 'خطتك محسوبة بالمللي. أول خطوة النهاردة: تسجلي أول حاجة تاكليها.' }
+        ],
+        skippedAfternoon: [
+            { m: 'وقفة! الساعة عدت والسجل فاضي. دي مش عادة أبطال. سجل اللي كلته دلوقتي حالاً.', f: 'وقفة! الساعة عدت والسجل فاضي. دي مش عادة البطلات. سجلي اللي كلتيه دلوقتي حالاً.' },
+            { m: 'نص اليوم راح ومفيش ولا وجبة متسجلة؟ مفيش مبررات. الموبايل في إيدك، سجل.', f: 'نص اليوم راح ومفيش ولا وجبة متسجلة؟ مفيش مبررات. الموبايل في إيدك، سجلي.' },
+            { m: 'التخمين مش شغلنا. لو كلت وما سجلتش، الحساب كله يبقى غلط. صححها دلوقتي.', f: 'التخمين مش شغلنا. لو كلتي وما سجلتيش، الحساب كله يبقى غلط. صححيها دلوقتي.' },
+            { m: 'أنا شايف السجل فاضي. الالتزام مش رأي، ده اتفاق. نفذ الجزء اللي عليك.', f: 'أنا شايفة السجل فاضي. الالتزام مش رأي، ده اتفاق. نفذي الجزء اللي عليكي.' },
+            { m: 'اللي بيأجل التسجيل بيأجل النتيجة. عايز تغير؟ ابدأ بالتسجيل دلوقتي.', f: 'اللي بتأجل التسجيل بتأجل النتيجة. عايزة تغيري؟ ابدئي بالتسجيل دلوقتي.' },
+            { m: 'يا كابتن، الانضباط معناه تسجل حتى لو اليوم مش تمام. الفاضي ده مش هيتقبل.', f: 'يا بطلة، الانضباط معناه تسجلي حتى لو اليوم مش تمام. الفاضي ده مش هيتقبل.' },
+            { m: 'لو سجلت من الصبح كنت خلصت. الوقت مش مستني حد. يلا رجع يومك للسكة.', f: 'لو سجلتي من الصبح كنتي خلصتي. الوقت مش مستني حد. يلا رجعي يومك للسكة.' },
+            { m: 'رسالة واضحة: سجل فاضي = يوم ضايع من خطتك. عوضه بالتسجيل فوراً.', f: 'رسالة واضحة: سجل فاضي = يوم ضايع من خطتك. عوضيه بالتسجيل فوراً.' }
+        ],
+        skippedLate: [
+            { m: 'آخر النهار والسجل فاضي؟ ده استهتار بالخطة، ومش هعديه. سجل كل حاجة كلتها النهاردة قبل ما تنام.', f: 'آخر النهار والسجل فاضي؟ ده استهتار بالخطة، ومش هعديه. سجلي كل حاجة كلتيها النهاردة قبل ما تنامي.' },
+            { m: 'اليوم خلص تقريباً وحضرتك ما سجلتش. دي مش الطريقة اللي بتوصل بيها لهدفك. سجل دلوقتي.', f: 'اليوم خلص تقريباً وحضرتك ما سجلتيش. دي مش الطريقة اللي بتوصلي بيها لهدفك. سجلي دلوقتي.' },
+            { m: 'بكرة مش هيعوض النهاردة لو استمر التأجيل. سجل وجبات النهاردة حالاً وابدأ بكرة صح.', f: 'بكرة مش هيعوض النهاردة لو استمر التأجيل. سجلي وجبات النهاردة حالاً وابدئي بكرة صح.' },
+            { m: 'قاعدة صارمة: مفيش نوم قبل التسجيل. عشر دقايق وخلاص. نفذ.', f: 'قاعدة صارمة: مفيش نوم قبل التسجيل. عشر دقايق وخلاص. نفذي.' },
+            { m: 'اليوم ده لسه محتاج حسابه. مش هتسيب يومك من غير تسجيل ولا أنا هسيبك.', f: 'اليوم ده لسه محتاج حسابه. مش هتسيبي يومك من غير تسجيل ولا أنا هسيبك.' },
+            { m: 'لو سهران ومش هتاكل تاني، سجل اللي فات على الأقل. المعلومة أهم من المزاج.', f: 'لو سهرانة ومش هتاكلي تاني، سجلي اللي فات على الأقل. المعلومة أهم من المزاج.' },
+            { m: 'فين أكل النهاردة في السجل؟ مش لاقيه. صلح الموقف قبل منتصف الليل.', f: 'فين أكل النهاردة في السجل؟ مش لاقيه. صلحي الموقف قبل منتصف الليل.' },
+            { m: 'اتفاقنا واضح: كل يوم بيتقفل بتسجيل كامل. اليوم ده لسه مفتوح. اقفله.', f: 'اتفاقنا واضح: كل يوم بيتقفل بتسجيل كامل. اليوم ده لسه مفتوح. اقفليه.' }
+        ],
+        onTrack: [
+            { m: 'سعرات وبروتين مظبوطين لحد دلوقتي. دي العقلية اللي بتكسب. كمل.', f: 'سعرات وبروتين مظبوطين لحد دلوقتي. دي العقلية اللي بتكسب. كملي.' },
+            { m: 'تمام يا بطل، أرقامك جوه الخطة. الاستمرار على كده هو الشغل الحقيقي.', f: 'تمام يا بطلة، أرقامك جوه الخطة. الاستمرار على كده هو الشغل الحقيقي.' },
+            { m: 'ماشي صح النهاردة. مفيش كلام كتير: الأرقام هي اللي بتتكلم 💪', f: 'ماشية صح النهاردة. مفيش كلام كتير: الأرقام هي اللي بتتكلم 🌸' },
+            { m: 'كده بالظبط. التزام هادي من غير دراما. يومك محسوب في خانة الصح.', f: 'كده بالظبط. التزام هادي من غير دراما. يومك محسوب في خانة الصح.' },
+            { m: 'البروتين في مكانه والسعرات تحت السقف. يوم محترم لحد دلوقتي.', f: 'البروتين في مكانه والسعرات تحت السقف. يوم محترم لحد دلوقتي.' },
+            { m: 'كمل على نفس النسق. الخطة مش بتتكسر، وانت عارف السبب.', f: 'كملي على نفس النسق. الخطة مش بتتكسر، وانتي عارفة السبب.' },
+            { m: 'النهاردة انت الكابتن فعلاً. أرقام نظيفة وتسجيل منتظم.', f: 'النهاردة انتي الكابتن فعلاً. أرقام نظيفة وتسجيل منتظم.' },
+            { m: 'مفيش تفاوض على الخطة، وانت النهاردة مثال للالتزام. عاش.', f: 'مفيش تفاوض على الخطة، وانتي النهاردة مثال للالتزام. برافو.' }
+        ],
+        lowProtein: [
+            { m: 'بروتينك ناقص واليوم بيخلص. دي مش نقطة للنقاش: جبنة قريش أو زبادي أو بيض، دلوقتي.', f: 'بروتينك ناقص واليوم بيخلص. دي مش نقطة للنقاش: جبنة قريش أو زبادي أو بيض، دلوقتي.' },
+            { m: 'سعراتك تمام لكن البروتين متأخر. الجسم محتاجه عشان يحرق صح. زوده في الوجبة الجاية.', f: 'سعراتك تمامة لكن البروتين متأخر. الجسم محتاجه عشان يحرق صح. زوديه في الوجبة الجاية.' },
+            { m: 'تنبيه مباشر: بروتين أقل من المطلوب. رتب مصدر بروتين قبل ما تقفل يومك.', f: 'تنبيه مباشر: بروتين أقل من المطلوب. رتبي مصدر بروتين قبل ما تقفلي يومك.' },
+            { m: 'الكارب لوحده مش هيبني نتيجة. زود بروتين حقيقي: فراخ، سمك، بيض، أو قريش.', f: 'الكارب لوحده مش هيبني نتيجة. زودي بروتين حقيقي: فراخ، سمك، بيض، أو قريش.' },
+            { m: 'بروتينك تحت النص ومتبقيش وقت كتير. قرار سريع: وجبة بروتين صغيرة دلوقتي.', f: 'بروتينك تحت النص ومتبقيش وقت كتير. قرار سريع: وجبة بروتين صغيرة دلوقتي.' },
+            { m: 'مش هقبل يوم يتقفل ببروتين ناقص وأقدر أتدخل. صلحها قبل النوم.', f: 'مش هقبل يوم يتقفل ببروتين ناقص وأقدر أتدخل. صلحيها قبل النوم.' },
+            { m: 'عضلاتك بتتحاسب على البروتين مش على النوايا. زوده النهاردة مش بكرة.', f: 'جسمك بيتحاسب على البروتين مش على النوايا. زوديه النهاردة مش بكرة.' },
+            { m: 'الفجوة واضحة في البروتين. زبادي يوناني أو علبة تونة يقفلوها. يلا.', f: 'الفجوة واضحة في البروتين. زبادي يوناني أو علبة تونة يقفلوها. يلا.' }
+        ],
+        nearLimit: [
+            { m: 'اقتربت من سقف سعراتك. أي إضافة جاية لازم تكون محسوبة ومشروعة.', f: 'اقتربتي من سقف سعراتك. أي إضافة جاية لازم تكون محسوبة ومشروعة.' },
+            { m: 'وصلت لمنطقة الخطر الأصفر. كوباية مية وتوقف هنا أحسن قرار.', f: 'وصلتي لمنطقة الخطر الأصفر. كوباية مية وتوقفي هنا أحسن قرار.' },
+            { m: 'لسه فاضل هامش صغير بس. لو جعان، خضار أو بروتين صافي، مش سناك عشوائي.', f: 'لسه فاضل هامش صغير بس. لو جعانة، خضار أو بروتين صافي، مش سناك عشوائي.' },
+            { m: 'السقف قريب. من هنا لآخر اليوم: مية، خضار، وتسجيل دقيق.', f: 'السقف قريب. من هنا لآخر اليوم: مية، خضار، وتسجيل دقيق.' },
+            { m: 'مكانك في السعرات ضاق دلوقتي. قرار واحد غلط يعدي السقف. ركز.', f: 'مكانك في السعرات ضاق دلوقتي. قرار واحد غلط يعدي السقف. ركزي.' },
+            { m: 'ماشي كويس، لكن المساحة ضاقت. اقفل يومك نظيف متعديش الحد.', f: 'ماشية كويسة، لكن المساحة ضاقت. اقفلي يومك نظيف متعديش الحد.' }
+        ],
+        overCap: [
+            { m: 'عديت سقف النهاردة. مفيش تبريرات: الزيادة بتتراكم زي الدين. بكرة التزام كامل من أول وجبة.', f: 'عديتي سقف النهاردة. مفيش تبريرات: الزيادة بتتراكم زي الدين. بكرة التزام كامل من أول وجبة.' },
+            { m: 'السقف اتكسر النهاردة. مش نهاية العالم، لكن مش هيتكرر. راجع اللي حصل وامنعه بكرة.', f: 'السقف اتكسر النهاردة. مش نهاية العالم، لكن مش هيتكرر. راجعي اللي حصل وامنعيه بكرة.' },
+            { m: 'الزيادة عن السقف مرفوضة في خطتنا. النهاردة خلص، بس بكرة مفيش تفاوض على الأرقام.', f: 'الزيادة عن السقف مرفوضة في خطتنا. النهاردة خلصت، بس بكرة مفيش تفاوض على الأرقام.' },
+            { m: 'عديت الحد، والسجل بيثبت. الرد الوحيد المقبول: يوم بكرة نظيف بالكامل.', f: 'عديتي الحد، والسجل بيثبت. الرد الوحيد المقبول: يوم بكرة نظيف بالكامل.' },
+            { m: 'الخطة مش اقتراح، دي أرقام ملزمة. النهاردة خرجت عنها، وده لازم يقف هنا.', f: 'الخطة مش اقتراح، دي أرقام ملزمة. النهاردة خرجتي عنها، وده لازم يقف هنا.' },
+            { m: 'سعرات زيادة = تقدم أبطأ. معادلة بسيطة. بكرة نرجع للسقف بدون استثناءات.', f: 'سعرات زيادة = تقدم أبطأ. معادلة بسيطة. بكرة نرجع للسقف بدون استثناءات.' },
+            { m: 'وقعت النهاردة؟ خلاص وقعت وانتهت. اللي مش مقبول تكرارها بكرة. اتفقنا.', f: 'وقعتي النهاردة؟ خلاص وقعتي وانتهت. اللي مش مقبول تكرارها بكرة. اتفقنا.' },
+            { m: 'السقف اتعدى، ومفيش استئناف في القرار ده. سجل الزيادة بأمانة وابدأ بكرة صح.', f: 'السقف اتعدى، ومفيش استئناف في القرار ده. سجلي الزيادة بأمانة وابدئي بكرة صح.' }
+        ],
+        freeDay: [
+            { m: 'يومك الفري النهاردة 🍕 سقفك {cap} سعرة. الفري مكافأة مش فوضى: استمتع بس جوه الحد.', f: 'يومك الفري النهاردة 🍕 سقفك {cap} سعرة. الفري مكافأة مش فوضى: استمتعي بس جوه الحد.' },
+            { m: 'فري داي رسمي. عندك هامش إضافي لحد {cap} سعرة. لو عديته، بقى يوم متكسر مش فري.', f: 'فري داي رسمي. عندك هامش إضافي لحد {cap} سعرة. لو عديتيه، بقى يوم متكسر مش فري.' },
+            { m: 'مكسبك الأسبوعي وصل: يوم فري بسقف {cap}. كل اللي نفسك فيه، بالحساب.', f: 'مكسبك الأسبوعي وصل: يوم فري بسقف {cap}. كلي اللي نفسك فيه، بالحساب.' },
+            { m: 'الفري النهاردة جاي بعد التزامك، استحقيته. بس السقف {cap} خط أحمر.', f: 'الفري النهاردة جاي بعد التزامك، استحقيتيه. بس السقف {cap} خط أحمر.' },
+            { m: 'يوم فري = مرونة، مش استسلام. {cap} سعرة هي الحد، والتسجيل مستمر.', f: 'يوم فري = مرونة، مش استسلام. {cap} سعرة هي الحد، والتسجيل مستمر.' },
+            { m: 'استمتع بيومك 🍕 شرط واحد بس: متعديش {cap} سعرة وسجل كل حاجة زي العادة.', f: 'استمتعي بيومك 🍕 شرط واحد بس: متعديش {cap} سعرة وسجلي كل حاجة زي العادة.' }
+        ],
+        freeDayOver: [
+            { m: 'حتى الفري ليه سقف، وانت عديته. الهامش خلص. من هنا لآخر اليوم مية بس.', f: 'حتى الفري ليه سقف، وانتي عديتيه. الهامش خلص. من هنا لآخر اليوم مية بس.' },
+            { m: 'عديت سقف اليوم الفري نفسه؟ دي مش مرونة، ده تجاوز. بكرة رجوع صارم للخطة.', f: 'عديتي سقف اليوم الفري نفسه؟ دي مش مرونة، ده تجاوز. بكرة رجوع صارم للخطة.' },
+            { m: 'الفري مش يوم مفتوح بلا حساب. السقف اتعدى، وده يتحسب علينا الاتنين. وقف هنا.', f: 'الفري مش يوم مفتوح بلا حساب. السقف اتعدى، وده يتحسب علينا الاتنين. وقفي هنا.' },
+            { m: 'خلصت مكافأة الأسبوع وعديتها كمان. القرار النهائي: مفيش إضافات تانية النهاردة.', f: 'خلصتي مكافأة الأسبوع وعديتيها كمان. القرار النهائي: مفيش إضافات تانية النهاردة.' },
+            { m: 'سقف الفري اتكسر. مش هزعق، بس هسجلها: الأسبوع الجاي الفري بيتكسب من الأول.', f: 'سقف الفري اتكسر. مش هزعق، بس هسجلها: الأسبوع الجاي الفري بيتكسب من الأول.' },
+            { m: 'تجاوزت حتى حدود اليوم الفري. النهاردة اتقفل حسابه. بكرة انضباط كامل.', f: 'تجاوزتي حتى حدود اليوم الفري. النهاردة اتقفل حسابه. بكرة انضباط كامل.' }
+        ],
+        waterDone: [
+            { m: '٨ كوبايات مية النهاردة. جسمك بيشكرك من غير صوت 💧', f: '٨ كوبايات مية النهاردة. جسمك بيشكرك من غير صوت 💧' },
+            { m: 'المية اتظبطت. عادة صغيرة بتفرق كبير، حافظ عليها.', f: 'المية اتظبطت. عادة صغيرة بتفرق كبير، حافظي عليها.' },
+            { m: 'ترطيب ممتاز النهاردة. ده انضباط في التفاصيل، وده اللي بيفرق.', f: 'ترطيب ممتاز النهاردة. ده انضباط في التفاصيل، وده اللي بيفرق.' },
+            { m: 'كاملين ٨ كوبايات. النقطة دي متسجلش في خانة المكسب كل يوم، استمر.', f: 'كاملين ٨ كوبايات. النقطة دي متسجلش في خانة المكسب كل يوم، استمري.' }
+        ],
+        mealLogged: [
+            { m: 'تمام يا بطل، اتسجلت "{name}" ({cals} سعرة) 💪', f: 'تمام يا بطلة، اتسجلت "{name}" ({cals} سعرة) 🌸' },
+            { m: '"{name}" في السجل ({cals} سعرة). التسجيل ده نص الالتزام.', f: '"{name}" في السجل ({cals} سعرة). التسجيل ده نص الالتزام.' },
+            { m: 'عاش، "{name}" اتحسبت ({cals} سعرة). كمل بنفس النظام.', f: 'برافو، "{name}" اتحسبت ({cals} سعرة). كملي بنفس النظام.' },
+            { m: 'سجلت "{name}" ({cals} سعرة). الأمانة في التسجيل هي اللي بتوصل للهدف.', f: 'سجلتي "{name}" ({cals} سعرة). الأمانة في التسجيل هي اللي بتوصل للهدف.' },
+            { m: '"{name}" دخلت الحساب ({cals} سعرة). كل وجبة متسجلة = يوم تحت السيطرة.', f: '"{name}" دخلت الحساب ({cals} سعرة). كل وجبة متسجلة = يوم تحت السيطرة.' },
+            { m: 'ممتاز، "{name}" اتسجلت ({cals} سعرة). الانضباط بيبقى عادة كده.', f: 'ممتازة، "{name}" اتسجلت ({cals} سعرة). الانضباط بيبقى عادة كده.' },
+            { m: '"{name}" ({cals} سعرة) في السجل. مفيش أكل من غير حساب، وانت فاهم اللعبة.', f: '"{name}" ({cals} سعرة) في السجل. مفيش أكل من غير حساب، وانتي فاهمة اللعبة.' },
+            { m: 'اتسجلت "{name}" ({cals} سعرة). يومك بيتبني وجبة وجبة، كمل.', f: 'اتسجلت "{name}" ({cals} سعرة). يومك بيتبني وجبة وجبة، كملي.' }
+        ],
+        mealLoggedLowProtein: [
+            { m: '"{name}" اتسجلت، بس بروتين اليوم لسه قليل. الوجبة الجاية لازم بروتين، مفيش نقاش.', f: '"{name}" اتسجلت، بس بروتين اليوم لسه قليل. الوجبة الجاية لازم بروتين، مفيش نقاش.' },
+            { m: 'سجلت "{name}". تنبيه صارم: البروتين متأخر عن سعراتك. ظبطه في اللي جاي.', f: 'سجلتي "{name}". تنبيه صارم: البروتين متأخر عن سعراتك. ظبطيه في اللي جاي.' },
+            { m: '"{name}" في السجل. دلوقتي الدور على بروتين حقيقي: فراخ، سمك، بيض، قريش.', f: '"{name}" في السجل. دلوقتي الدور على بروتين حقيقي: فراخ، سمك، بيض، قريش.' },
+            { m: 'اتحسبت "{name}". بس خد بالك: بروتينك تحت المطلوب. الوجبة الجاية تعوضه.', f: 'اتحسبت "{name}". بس خدي بالك: بروتينك تحت المطلوب. الوجبة الجاية تعوضه.' },
+            { m: '"{name}" اتسجلت. اليوم محتاج بروتين أكتر من كده بكتير. خطط للوجبة الجاية من دلوقتي.', f: '"{name}" اتسجلت. اليوم محتاج بروتين أكتر من كده بكتير. خططي للوجبة الجاية من دلوقتي.' },
+            { m: 'سجلت "{name}"، كويس. الواجب دلوقتي: مصدر بروتين قبل آخر اليوم، مش اختياري.', f: 'سجلتي "{name}"، كويس. الواجب دلوقتي: مصدر بروتين قبل آخر اليوم، مش اختياري.' }
+        ],
+        streakNew: [
+            { m: '🔥 الشعلة نورت! أول يوم التزام. المشوار بيبدأ بخطوة، وانت بدأت.', f: '🔥 الشعلة نورت! أول يوم التزام. المشوار بيبدأ بخطوة، وانتي بدأتي.' },
+            { m: 'يوم أول في الاستمرارية 🔥 النار دي متطفيش، فهم؟', f: 'يوم أول في الاستمرارية 🔥 النار دي متطفيش، فاهمة؟' },
+            { m: 'أول شرارة 🔥 بكرة نخليها يومين، وبعده تلاتة. مفيش رجوع.', f: 'أول شرارة 🔥 بكرة نخليها يومين، وبعده تلاتة. مفيش رجوع.' }
+        ],
+        streakUp: [
+            { m: '🔥 {n} أيام استمرارية متتالية! ده انضباط حقيقي. السلسلة دي حرام تتكسر.', f: '🔥 {n} أيام استمرارية متتالية! ده انضباط حقيقي. السلسلة دي حرام تتكسر.' },
+            { m: '🔥 {n} أيام ورا بعض يا بطل. كل يوم بيثبت إنك جاد.', f: '🔥 {n} أيام ورا بعض يا بطلة. كل يوم بيثبت إنك جادة.' },
+            { m: '🔥 سلسلة {n} أيام. الاستمرارية دي هي رأس المال الحقيقي. احميها.', f: '🔥 سلسلة {n} أيام. الاستمرارية دي هي رأس المال الحقيقي. احميها.' },
+            { m: '🔥 {n} أيام التزام! اليوم اللي بيكسر السلسلة بيألم ضعف. كمل.', f: '🔥 {n} أيام التزام! اليوم اللي بيكسر السلسلة بيألم ضعف. كملي.' },
+            { m: '🔥 {n} أيام متتالية. دي مش صدفة، ده نظام. فخور بيك.', f: '🔥 {n} أيام متتالية. دي مش صدفة، ده نظام. فخورة بيكي.' },
+            { m: '🔥 الشعلة ولعت لـ{n} أيام. كل يوم بتسجل فيه، الشعلة بتقوى.', f: '🔥 الشعلة ولعت لـ{n} أيام. كل يوم بتسجلي فيه، الشعلة بتقوى.' }
+        ],
+        weightDown: [
+            { m: '🔥 نزلت {diff} كيلو! ده نتيجة انضباطك، مش حظ. الاتجاه صح، كمل بنفس الصرامة.', f: '🔥 نزلتي {diff} كيلو! ده نتيجة انضباطك، مش حظ. الاتجاه صح، كملي بنفس الصرامة.' },
+            { m: 'الميزان نزل {diff} كيلو 🎉 الأرقام بترد على التزامك. نفس النظام، مفيش تغيير.', f: 'الميزان نزل {diff} كيلو 🎉 الأرقام بترد على التزامك. نفس النظام، مفيش تغيير.' },
+            { m: '{diff} كيلو أقل! شايف؟ الخطة شغالة لما تنفذها زي ما هي.', f: '{diff} كيلو أقل! شايفة؟ الخطة شغالة لما تنفذيها زي ما هي.' },
+            { m: 'خسارة {diff} كيلو اتسجلت. كل جرام جه بشغل. الهدف قرب 💪', f: 'خسارة {diff} كيلو اتسجلت. كل جرام جه بشغل. الهدف قرب 🌸' },
+            { m: '{diff} كيلو نزول. ده الدليل إن الصرامة بتيجي بنتيجة. ثبت على نفس الخط.', f: '{diff} كيلو نزول. ده الدليل إن الصرامة بتيجي بنتيجة. ثبتي على نفس الخط.' },
+            { m: 'برافو، {diff} كيلو أقل! متغيرش حاجة: نفس الأكل، نفس التسجيل، نفس الانضباط.', f: 'برافو، {diff} كيلو أقل! متغيريش حاجة: نفس الأكل، نفس التسجيل، نفس الانضباط.' }
+        ],
+        weightUp: [
+            { m: 'الوزن زاد شوية. مفيش دراما ومفيش أعذار: راجع آخر ٣ أيام في سجلك، هتلاقي السبب. بكرة تصحيح كامل.', f: 'الوزن زاد شوية. مفيش دراما ومفيش أعذار: راجعي آخر ٣ أيام في سجلك، هتلاقي السبب. بكرة تصحيح كامل.' },
+            { m: 'الميزان طلع خطوة للورا. الرد مش إحباط، الرد أسبوع التزام صارم. ابدأ من أول وجبة.', f: 'الميزان طلع خطوة للورا. الرد مش إحباط، الرد أسبوع التزام صارم. ابدئي من أول وجبة.' },
+            { m: 'زيادة في الوزن اتسجلت. الملح والمية والنوم كلهم عوامل، لكن الأكل هو المتغير اللي في إيدك. راجعه.', f: 'زيادة في الوزن اتسجلت. الملح والمية والنوم كلهم عوامل، لكن الأكل هو المتغير اللي في إيدك. راجعيه.' },
+            { m: 'الرقم زاد. مش هجامل: في حاجة في التنفيذ محتاجة تتراجع. سجلك فيه الإجابة.', f: 'الرقم زاد. مش هجامل: في حاجة في التنفيذ محتاجة تتراجع. سجلك فيه الإجابة.' },
+            { m: 'خطوة للورا مش سقوط، بس محتاجة رد فعل: التزام كامل النهاردة وبكرة واللي بعده.', f: 'خطوة للورا مش سقوط، بس محتاجة رد فعل: التزام كامل النهاردة وبكرة واللي بعده.' },
+            { m: 'الوزن زاد والخطة هي الخطة. رجع لأساسياتك: سقف السعرات، بروتين، مية، نوم. نفذهم صح.', f: 'الوزن زاد والخطة هي الخطة. رجعي لأساسياتك: سقف السعرات، بروتين، مية، نوم. نفذيهم صح.' }
+        ],
+        halfway: [
+            { m: '🏁 عديت نص الطريق لهدفك! نص المسافة اتعملت بالانضباط، والنص التاني هيتعمل بنفس الطريقة.', f: '🏁 عديتي نص الطريق لهدفك! نص المسافة اتعملت بالانضباط، والنص التاني هيتعمل بنفس الطريقة.' },
+            { m: 'نص الهدف اتحقق 🏁 الناس كتير بتوصل هنا وترتخي. انت مش منهم. كمل صارم.', f: 'نص الهدف اتحقق 🏁 ناس كتير بتوصل هنا وترتخي. انتي مش منهم. كملي صارمة.' },
+            { m: '🏁 منتصف الطريق! اللي وصلك لحد هنا هو نفس اللي هيوصلك للآخر: التزام يومي ممل.', f: '🏁 منتصف الطريق! اللي وصلك لحد هنا هو نفس اللي هيوصلك للآخر: التزام يومي ممل.' },
+            { m: 'نص المشوار خلص 🏁 متفتحش باب للاسترخاء. النص التاني هو اللي بيفرق الأبطال.', f: 'نص المشوار خلص 🏁 متفتحيش باب للاسترخاء. النص التاني هو اللي بيفرق البطلات.' }
+        ],
+        goalReached: [
+            { m: '🏆 وصلت لهدفك! دي لحظة شغل شهور في ثانية. دلوقتي مرحلة جديدة: ثبات ومحافظة. مشوارنا مكمل.', f: '🏆 وصلتي لهدفك! دي لحظة شغل شهور في ثانية. دلوقتي مرحلة جديدة: ثبات ومحافظة. مشوارنا مكمل.' },
+            { m: '🏆 الهدف اتحقق! محدش يقدر ياخد منك الانضباط اللي جابك هنا. مرحلة المحافظة بدأت.', f: '🏆 الهدف اتحقق! محدش يقدر ياخد منك الانضباط اللي جابك هنا. مرحلة المحافظة بدأت.' },
+            { m: '🏆 مبروك يا بطل، وصلت! الوصول مش النهاية: المحافظة على النتيجة هي البطولة الحقيقية.', f: '🏆 مبروك يا بطلة، وصلتي! الوصول مش النهاية: المحافظة على النتيجة هي البطولة الحقيقية.' },
+            { m: '🏆 الهدف ده كان مكتوب ليك من يوم ما التزمت أول يوم. استمتع باللحظة، وبكرة خطة المحافظة.', f: '🏆 الهدف ده كان مكتوب ليكي من يوم ما التزمتي أول يوم. استمتعي باللحظة، وبكرة خطة المحافظة.' }
+        ],
+        returning: [
+            { m: 'غبت {n} أيام من غير تسجيل. مش هسأل ليه، هقول اللي بعده: ارجع للنظام من دلوقتي، وجبة وجبة.', f: 'غبتِ {n} أيام من غير تسجيل. مش هسأل ليه، هقول اللي بعده: ارجعي للنظام من دلوقتي، وجبة وجبة.' },
+            { m: 'أهلاً برجوعك. {n} أيام فاتوا من غير حساب، لكن الساعة مش بترجع للورا. نبدأ من النهاردة فوراً.', f: 'أهلاً برجوعك. {n} أيام فاتوا من غير حساب، لكن الساعة مش بترجع للورا. نبدأ من النهاردة فوراً.' },
+            { m: '{n} أيام غياب. القرار الوحيد الصح دلوقتي: سجل أكلك النهاردة كأن مفيش حاجة حصلت.', f: '{n} أيام غياب. القرار الوحيد الصح دلوقتي: سجلي أكلك النهاردة كأن مفيش حاجة حصلت.' },
+            { m: 'رجعت؟ كويس. الغياب اتنسى بمجرد ما بتسجل أول وجبة. يلا نستأنف.', f: 'رجعتي؟ كويس. الغياب بينسى بمجرد ما بتسجلي أول وجبة. يلا نستأنف.' },
+            { m: 'وحشتني الأرقام {n} أيام. متسيبهاش تاني. سجل يومك دلوقتي.', f: 'وحشتيني الأرقام {n} أيام. متسيبهاش تاني. سجلي يومك دلوقتي.' }
+        ],
+        progress: [
+            { m: 'بداية كويسة. كمل باقي يومك بنفس النظام، وجبة وجبة.', f: 'بداية كويسة. كملي باقي يومك بنفس النظام، وجبة وجبة.' },
+            { m: 'ماشي في الطريق. ركز في الوجبة الجاية، مش في آخر الشهر.', f: 'ماشية في الطريق. ركزي في الوجبة الجاية، مش في آخر الشهر.' },
+            { m: 'خطوة خطوة، بس بثبات. سجل كل حاجة والنتيجة هتجي.', f: 'خطوة خطوة، بس بثبات. سجلي كل حاجة والنتيجة هتجي.' },
+            { m: 'اليوم لسه شغال. خليك جوه السقف وظبط بروتينك، وكله هيبقى تمام.', f: 'اليوم لسه شغال. خليكي جوه السقف وظبطي بروتينك، وكله هيبقى تمام.' }
+        ]
+    };
+
+    const _coachBagsKey = () => `fitpro_msgbags_${(currentUser && currentUser.uid) || 'local'}`;
+    function coachSay(sit, vars) {
+        const isMale = currentUser && currentUser.gender === 'male';
+        const bank = COACH_BANK[sit] || [];
+        if (!bank.length) return '';
+        let bags = {};
+        try { bags = JSON.parse(localStorage.getItem(_coachBagsKey()) || '{}'); } catch (e) {}
+        let bag = Array.isArray(bags[sit]) ? bags[sit] : [];
+        if (!bag.length) {
+            bag = bank.map((_, i) => i);
+            for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+        }
+        const idx = bag.pop();
+        bags[sit] = bag;
+        try { localStorage.setItem(_coachBagsKey(), JSON.stringify(bags)); } catch (e) {}
+        let msg = isMale ? bank[idx].m : bank[idx].f;
+        if (vars) Object.keys(vars).forEach(k => { msg = msg.split('{' + k + '}').join(String(vars[k])); });
+        return msg;
+    }
+
+    /* ================== شات الكابتن: Gemini + بنك احتياطي ================== */
+    const GEMINI_API_KEY = "AQ.Ab8RN6IYmaPRodhdhFvsUz1Jm-HBnrgYNopOQuVxURIhMyJ-6g";
+    const COACH_SYSTEM_PROMPT = 'انت كابتن دايت مصري شخصي (كابتن ماكس للولاد، كابتن ليزا للبنات). اتكلم بالعامية المصرية، باختصار (سطرين أو تلاتة بالكتير)، وبصرامة وحزم في الالتزام بالخطة: مفيش تفاوض على سقف السعرات ومفيش قبول أعذار، لكن باحترام كامل. ممنوع منعاً باتاً أي إهانة أو تعليق سلبي عن شكل الجسم أو الوزن. ممنوع تشجيع المستخدم على أكل أقل من الحد الأدنى الصحي (1200 سعرة يومياً للبنات و1500 للولاد) أو أي سلوك ضار بالصحة؛ لو طلب حاجة كده ارفض بحزم ووجهه لأكل متوازن ونوم وحركة. جاوب في حدود الأكل والدايت والالتزام والوصفات المصرية الدايت؛ لو السؤال بره الموضوع، رجع الكلام للخطة بأدب. شجع على شرب المية والبروتين والتسجيل اليومي.';
+    function coachContextSummary() {
+        if (!currentUser) return '';
+        const data = getDayData();
+        let cals = 0, p = 0;
+        data.meals.forEach(m => { cals += m.cals; p += m.protein; });
+        const isMale = currentUser.gender === 'male';
+        return `بيانات المستخدم: الجنس ${isMale ? 'ولد' : 'بنت'}، السن ${currentUser.age}، الوزن ${currentUser.weight} كجم، المستهدف ${currentUser.targetWeight} كجم، سقف السعرات اليومي ${currentUser.cals}، هدف البروتين ${currentUser.proteinTarget} جرام. النهاردة أكل ${Math.round(cals)} سعرة و ${Math.round(p)} جرام بروتين في ${data.meals.length} وجبة، وشرب ${data.water} كوباية مية. الاستمرارية الحالية ${computeRealStreak()} يوم. ${isAutomaticFreeDay(toLocalIso(new Date())) ? 'النهاردة يوم فري بسقف ' + (currentUser.cals + 500) + ' سعرة.' : ''}`;
+    }
+    async function askCoach() {
+        const inp = document.getElementById('coach-q');
+        const out = document.getElementById('coach-a');
+        const q = (inp.value || '').trim();
+        if (!q) return;
+        inp.value = '';
+        out.style.display = 'block';
+        out.innerText = '...';
+        try {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + GEMINI_API_KEY, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    system_instruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
+                    contents: [{ parts: [{ text: coachContextSummary() + '\n\nسؤال المستخدم: ' + q }] }],
+                    generationConfig: { maxOutputTokens: 220, temperature: 0.7 }
+                })
+            });
+            if (!res.ok) throw new Error('quota');
+            const j = await res.json();
+            const txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
+            if (!txt) throw new Error('empty');
+            out.innerText = txt.trim();
+        } catch (e) {
+            out.innerText = coachSay('progress');
+        }
+    }
+
+
+    function toLocalIso(d) {
+        const x = new Date(d);
+        x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+        return x.toISOString().split('T')[0];
+    }
+
+    /* ================== قاعدة الأكل المصري ================== */
+    const EGYPTIAN_FOOD_DB = [
+        { keys: ['رغيف بلدي', 'عيش بلدي', 'رغيف عيش', 'رغيف'], cals: 280, p: 9, c: 55, f: 2 },
+        { keys: ['عيش سن', 'عيش أسمر'], cals: 220, p: 8, c: 44, f: 2 },
+        { keys: ['عيش فينو', 'فينو'], cals: 160, p: 5, c: 30, f: 2.5 },
+        { keys: ['توست'], cals: 80, p: 2.5, c: 15, f: 1 },
+        { keys: ['جبنة معلبة', 'جبنه معلبه', 'جبنة فيتا', 'جبنة بيضاء', 'جبنه'], cals: 55, p: 3, c: 1, f: 4.5 },
+        { keys: ['جبنة قريش', 'قريش'], cals: 30, p: 4.5, c: 1, f: 1 },
+        { keys: ['جبنة رومي'], cals: 100, p: 7, c: 0.5, f: 8 },
+        { keys: ['فول'], cals: 45, p: 2, c: 5, f: 1.5 },
+        { keys: ['طعمية', 'طعميه'], cals: 120, p: 4, c: 12, f: 6 },
+        { keys: ['فلافل'], cals: 60, p: 2, c: 5, f: 3.5 },
+        { keys: ['بيضة', 'بيضه', 'بيض'], cals: 75, p: 6, c: 0.5, f: 5 },
+        { keys: ['اومليت', 'أومليت'], cals: 160, p: 11, c: 1, f: 12 },
+        { keys: ['كشري'], cals: 550, p: 16, c: 95, f: 11 },
+        { keys: ['رز', 'ارز', 'رز أبيض'], cals: 36, p: 0.7, c: 7, f: 0.6 },
+        { keys: ['مكرونة', 'مكرونه'], cals: 38, p: 1, c: 7.5, f: 0.5 },
+        { keys: ['محشي'], cals: 50, p: 1, c: 8.5, f: 1.4 },
+        { keys: ['ملوخية'], cals: 45, p: 3, c: 4, f: 2 },
+        { keys: ['فراخ مشوية', 'فرخة مشوية'], cals: 190, p: 32, c: 0, f: 6 },
+        { keys: ['فراخ', 'صدر فرخة', 'دجاج'], cals: 170, p: 30, c: 0, f: 4 },
+        { keys: ['لحمة', 'لحمه'], cals: 250, p: 26, c: 0, f: 15 },
+        { keys: ['كبدة', 'كبده'], cals: 220, p: 24, c: 4, f: 11 },
+        { keys: ['سجق'], cals: 300, p: 13, c: 2, f: 26 },
+        { keys: ['سمك مشوي', 'سمك'], cals: 120, p: 22, c: 0, f: 3 },
+        { keys: ['تونة'], cals: 110, p: 24, c: 0, f: 1 },
+        { keys: ['باذنجان'], cals: 80, p: 1.5, c: 10, f: 4 },
+        { keys: ['سلطة'], cals: 25, p: 1, c: 4, f: 0.5 },
+        { keys: ['شوربة عدس', 'شوربة'], cals: 90, p: 5, c: 14, f: 2 },
+        { keys: ['شاي بلبن'], cals: 110, p: 3.5, c: 15, f: 3.5 },
+        { keys: ['شاي', 'قهوة'], cals: 25, p: 0, c: 6, f: 0 },
+        { keys: ['زبادي'], cals: 95, p: 5, c: 7, f: 4.5 },
+        { keys: ['لبن', 'حليب'], cals: 60, p: 3.2, c: 4.8, f: 3 },
+        { keys: ['بليلة'], cals: 150, p: 5, c: 30, f: 2 },
+        { keys: ['بطاطس'], cals: 85, p: 2, c: 17, f: 0.5 },
+        { keys: ['بطاطا'], cals: 95, p: 2.5, c: 18, f: 1 },
+        { keys: ['موز'], cals: 90, p: 1, c: 23, f: 0.3 },
+        { keys: ['تفاح'], cals: 52, p: 0.3, c: 14, f: 0.2 },
+        { keys: ['برتقال'], cals: 47, p: 1, c: 12, f: 0.1 },
+        { keys: ['بلح'], cals: 25, p: 0.2, c: 6.5, f: 0 },
+        { keys: ['شيبسي'], cals: 260, p: 3, c: 26, f: 16 },
+        { keys: ['بسكويت'], cals: 60, p: 1, c: 8, f: 2.5 },
+        { keys: ['شوكولاتة'], cals: 130, p: 2, c: 14, f: 8 },
+        { keys: ['عصير'], cals: 110, p: 0.5, c: 26, f: 0 },
+        { keys: ['مياه غازية', 'بيبسي', 'كوكاكولا', 'سفن'], cals: 140, p: 0, c: 36, f: 0 }
+    ];
+
+    /* ================== الوصفات ================== */
+    const EGYPTIAN_DIET_RECIPES = [
+        { id: 1, title: "كشري مصري دايت خفيف", category: "غداء", time: "25 دقيقة", emoji: "🍲", img: "food-1.jpg", cals: 390, protein: 18, carbs: 65, fats: 5,
+          ingredients: ["4 معالق أرز بسمتي أو أبيض مسلوق", "3 معالق مكرونة مسلوقة", "3 معالق عدس بجبة مسلوق", "2 معلقة حمص مسلوق", "بصل شرائح محمر في الفرن", "صلصة طماطم بدون زيت مع ثوم وخل"],
+          steps: "اسلق الأرز والمكرونة والعدس كل واحد لوحده بدون سمنة. حضر الصلصة بتسبيك عصير الطماطم مع فص ثوم وخل وكمون. حمر البصل في الفرن برشة زيت خفيفة، واجمع الطبق واستمتع بطعم الكشري بأقل سعرات." },
+        { id: 2, title: "مسقعة باللحمة المفرومة في الفرن", category: "غداء", time: "30 دقيقة", emoji: "🍆", cals: 320, protein: 24, carbs: 18, fats: 14,
+          ingredients: ["1 باذنجان رومي مقطع شرائح", "100 جرام لحمة مفرومة قليلة الدسم", "1 فلفل رومي ألوان", "كوب عصير طماطم فريش", "ملح وفلفل وكمون وثوم مفروم"],
+          steps: "ادهن شرائح الباذنجان بمسحة زيت زيتون واشويها في الفرن بدل القلي. عصج اللحمة بدون دهون مع البصل والبهارات، رص الباذنجان واللحمة وعصير الطماطم في طاجن وادخله الفرن 15 دقيقة." },
+        { id: 3, title: "فول إسكندراني دايت بالخضار", category: "فطار", time: "10 دقائق", emoji: "🫘", img: "food-3.jpg", cals: 240, protein: 13, carbs: 32, fats: 6,
+          ingredients: ["6 معالق فول مدمس سادة", "طماطم وفلفل أخضر وبصل مفرومين", "معلقة صغيرة زيت زيتون", "عصير نص ليمونة وكمون وملح"],
+          steps: "سخن الفول على نار هادية واهرس نصه، ضيف الطماطم والفلفل والبصل والكمون والليمون، وعلى الوش معلقة زيت الزيتون." },
+        { id: 4, title: "بانيه دجاج مقرمش في الفرن", category: "غداء", time: "25 دقيقة", emoji: "🍗", img: "food-4.jpg", cals: 290, protein: 38, carbs: 16, fats: 7,
+          ingredients: ["150 جرام صدور فراخ شرائح", "مية بصل + زبادي لايت + ملح وفلفل وبابريكا", "3 معالق بقسماط خشن أو شوفان مطحون", "رشة سبراي زيت"],
+          steps: "تبل الفراخ في مية البصل والزبادي والبهارات ساعة. غلفها بالشوفان المطحون ورشها بزيت خفيف، وادخلها الفرن 15 دقيقة على 200." },
+        { id: 5, title: "طعمية بيتي مشوية في الفرن", category: "فطار", time: "20 دقيقة", emoji: "🧆", img: "food-5.jpg", cals: 210, protein: 11, carbs: 26, fats: 6,
+          ingredients: ["100 جرام عجينة طعمية بيتي", "رشة كزبرة ناشفة وسمسم", "رشة بيكنج بودر صغيرة", "مسحة زيت خفيفة للصينية"],
+          steps: "شكل عجينة الطعمية أقراص ورش سمسم وكزبرة، رصها على ورق زبدة وادخلها فرن سخن 15 دقيقة لحد ما تتحمر." },
+        { id: 6, title: "جبنة قريش بالطماطم والنعناع", category: "عشاء", time: "5 دقائق", emoji: "🧀", img: "food-6.jpg", cals: 165, protein: 18, carbs: 6, fats: 7,
+          ingredients: ["120 جرام جبنة قريش", "1 حبة طماطم وخيار مكعبات", "ورق نعناع فريش ورشة حبة البركة", "معلقة صغيرة زيت زيتون"],
+          steps: "اخلط الجبنة القريش مع الخضار والنعناع، وضيف زيت الزيتون وحبة البركة لعشاء خفيف ومشبع." },
+        { id: 7, title: "أرز بلبن دايت بالشوفان", category: "سناك", time: "15 دقيقة", emoji: "🍮", img: "food-7.jpg", cals: 210, protein: 10, carbs: 30, fats: 5,
+          ingredients: ["كوب لبن خالي أو نص دسم", "3 معالق شوفان حبة كاملة", "كيس سكر دايت (ستيفيا)", "رشة قرفة وفانيليا"],
+          steps: "اغلي اللبن مع الشوفان والفانيليا على نار هادية 7 دقايق لحد ما يتقل، حليه بسكر دايت وزينه بالقرفة." },
+        { id: 8, title: "حواوشي بلدي صحي باللحمة", category: "غداء", time: "25 دقيقة", emoji: "🥙", img: "food-8.jpg", cals: 380, protein: 28, carbs: 42, fats: 10,
+          ingredients: ["رغيف عيش بلدي أسمر", "120 جرام لحمة مفرومة حمرا", "بصلة مبشورة وفلفل رومي وطماطم", "بهارات حواوشي وملح وفلفل"],
+          steps: "اخلط اللحمة مع البصل والفلفل والبهارات، احشي بيها الرغيف، لفه في ورق زبدة وادخله الفرن 20 دقيقة." },
+        { id: 9, title: "شكشوكة دايت بزيت الزيتون", category: "فطار", time: "15 دقيقة", emoji: "🍳", img: "food-9.jpg", cals: 230, protein: 14, carbs: 12, fats: 13,
+          ingredients: ["2 بيض بلدي", "2 حبة طماطم مبشورة", "1 فلفل أخضر وبصلة صغيرة", "معلقة صغيرة زيت زيتون وكمون"],
+          steps: "شوح البصل والفلفل في زيت الزيتون، ضيف الطماطم وسيبها تتسبك، واكسر البيض وقلب لحد ما يستوي." },
+        { id: 10, title: "سمك بلطي مشوي بالفرن", category: "غداء", time: "30 دقيقة", emoji: "🐟", img: "food-10.jpg", cals: 260, protein: 40, carbs: 4, fats: 9,
+          ingredients: ["1 سمكة بلطي متوسطة متنظفة", "ليمون وثوم وكمون وكزبرة", "بصل وطماطم شرائح", "رشة زيت زيتون"],
+          steps: "تبل السمك بالليمون والثوم والبهارات نص ساعة، رص عليه البصل والطماطم وادخله الفرن 25 دقيقة." },
+        { id: 11, title: "سلطة زبادي بالخيار والشبت", category: "عشاء", time: "5 دقائق", emoji: "🥣", img: "food-11.jpg", cals: 120, protein: 8, carbs: 10, fats: 4,
+          ingredients: ["علبة زبادي لايت", "1 خيارة مبشورة", "شبت فريش وفص ثوم", "رشة ملح"],
+          steps: "اخلط الزبادي مع الخيار المبشور والثوم والشبت وقدمها باردة مع أي وجبة." },
+        { id: 12, title: "بليلة دايت باللبن والمكسرات", category: "سناك", time: "20 دقيقة", emoji: "🌾", img: "food-12.jpg", cals: 250, protein: 9, carbs: 40, fats: 6,
+          ingredients: ["4 معالق بليلة", "نص كوب لبن خالي الدسم", "سكر دايت وقرفة", "5 حبات لوز أو عين جمل"],
+          steps: "اسلق البليلة لحد ما تستوي، ضيف اللبن والسكر الدايت وزينها بالمكسرات والقرفة." }
+    ];
+
+    /* ================== التسجيل والدخول ================== */
+    function switchAuthTab(mode) {
+        authMode = mode;
+        document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+        document.getElementById('signup-name-box').classList.toggle('hidden', mode === 'login');
+        document.getElementById('auth-btn').innerText = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب';
+        hideAuthError();
+    }
+
+    function showAuthError(msg) {
+        const el = document.getElementById('auth-error');
+        el.innerText = msg;
+        el.classList.remove('hidden');
+    }
+    function hideAuthError() { document.getElementById('auth-error').classList.add('hidden'); }
+
+    function friendlyAuthError(code) {
+        const map = {
+            'auth/invalid-email': 'الإيميل مش مكتوب صح، راجعه تاني',
+            'auth/email-already-in-use': 'الإيميل ده عليه حساب فعلاً، جرب تسجيل دخول',
+            'auth/weak-password': 'كلمة السر لازم 6 حروف أو أرقام على الأقل',
+            'auth/invalid-credential': 'الإيميل أو كلمة السر غلط',
+            'auth/wrong-password': 'كلمة السر غلط',
+            'auth/user-not-found': 'مفيش حساب بالإيميل ده، اعمل حساب جديد',
+            'auth/too-many-requests': 'محاولات كتير، استنى دقيقة وجرب تاني',
+            'auth/network-request-failed': 'مفيش نت، اتأكد من الاتصال وجرب تاني'
+        };
+        return map[code] || 'حصلت مشكلة، جرب تاني';
+    }
+
+    async function handleAuth() {
+        hideAuthError();
+        const name = document.getElementById('login-name').value.trim();
+        const email = document.getElementById('login-user').value.trim();
+        const pass = document.getElementById('login-pass').value;
+        if (!email || !pass) return showAuthError('اكتب الإيميل وكلمة السر');
+        if (authMode === 'signup' && !name) return showAuthError('اكتب اسمك الأول');
+
+        const btn = document.getElementById('auth-btn');
+        btn.disabled = true;
+        btn.innerText = 'ثانية واحدة...';
+        try {
+            if (firebaseReady) {
+                let cred;
+                if (authMode === 'signup') {
+                    cred = await firebase.auth().createUserWithEmailAndPassword(email, pass);
+                    await createFreshProfile(cred.user.uid, name, email);
+                } else {
+                    cred = await firebase.auth().signInWithEmailAndPassword(email, pass);
+                    await loadRemoteProfile(cred.user.uid, email);
+                }
+            } else {
+                // وضع احتياطي بدون حسابات سحابية (لو الإعدادات مش متوصلة)
+                if (authMode === 'signup' && !name) throw { code: 'x' };
+                currentUser = { uid: 'local_' + email, name: name || email.split('@')[0], email, ready: false };
+                persistLocalUser();
+            }
+            routeAfterAuth();
+        } catch (e) {
+            showAuthError(friendlyAuthError(e.code));
+        } finally {
+            btn.disabled = false;
+            btn.innerText = authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب';
+        }
+    }
+
+    async function createFreshProfile(uid, name, email) {
+        currentUser = { uid, name, email, ready: false };
+        persistLocalUser();
+        await syncUserToCloud();
+    }
+
+    async function loadRemoteProfile(uid, email) {
+        let remote = null;
+        try {
+            const doc = await db.collection('users').doc(uid).get();
+            if (doc.exists) remote = doc.data();
+        } catch (e) {}
+        if (remote) {
+            currentUser = remote;
+        } else {
+            // حساب قديم قبل المزامنة أو أول مرة على جهاز جديد
+            const local = JSON.parse(localStorage.getItem('fitpro_user') || 'null');
+            currentUser = (local && local.email === email) ? local : { uid, name: email.split('@')[0], email, ready: false };
+            if (currentUser.ready) await syncUserToCloud();
+        }
+        currentUser.uid = uid;
+        currentUser.email = email;
+        persistLocalUser();
+        await pullRemoteData();
+    }
+
+    function routeAfterAuth() {
+        if (currentUser && currentUser.ready) {
+            applyTheme(currentUser.gender);
+            showOnboarding('main-app');
+            initApp();
+        } else if (currentUser) {
+            showOnboarding('gender-screen');
+        } else {
+            showOnboarding('auth-screen');
+        }
+    }
+
+    /* ================== التخزين المحلي والسحابي ================== */
+    function persistLocalUser() {
+        localStorage.setItem('fitpro_user', JSON.stringify(currentUser));
+    }
+
+    async function syncUserToCloud() {
+        if (!firebaseReady || !currentUser || !currentUser.uid) return;
+        setSyncStatus('بيحفظ على حسابك...');
+        try {
+            await db.collection('users').doc(currentUser.uid).set(currentUser, { merge: true });
+            setSyncStatus('محفوظ على حسابك ☁️');
+        } catch (e) { setSyncStatus('هيتحفظ أول ما النت يرجع'); }
+    }
+
+    function setSyncStatus(msg) {
+        const el = document.getElementById('sync-status');
+        if (el) el.innerText = msg;
+    }
+
+    function dayKey() { return `fitpro_log_${currentUser.uid}_${selectedDate}`; }
+
+    function getDayData() {
+        return JSON.parse(localStorage.getItem(dayKey())) || { meals: [], water: 0 };
+    }
+
+    function saveDayData(data) {
+        localStorage.setItem(dayKey(), JSON.stringify(data));
+        window._shouldNotifyProgress = true;
+        renderLogPage();
+        if (firebaseReady && currentUser.uid) {
+            db.collection('users').doc(currentUser.uid).collection('logs').doc(selectedDate).set(data)
+              .then(() => setSyncStatus('محفوظ على حسابك ☁️'))
+              .catch(() => setSyncStatus('هيتحفظ أول ما النت يرجع'));
+        }
+    }
+
+    async function pullRemoteData() {
+        if (!firebaseReady || !currentUser.uid) return;
+        try {
+            // سحب سجلات آخر 30 يوم
+            const since = new Date(); since.setDate(since.getDate() - 30);
+            const sinceIso = toLocalIso(since);
+            const snap = await db.collection('users').doc(currentUser.uid).collection('logs').get();
+            snap.forEach(doc => {
+                if (doc.id >= sinceIso) {
+                    localStorage.setItem(`fitpro_log_${currentUser.uid}_${doc.id}`, JSON.stringify(doc.data()));
+                }
+            });
+            // سحب قائمة البقالة
+            const gdoc = await db.collection('users').doc(currentUser.uid).collection('data').doc('grocery').get();
+            if (gdoc.exists && gdoc.data().items) {
+                localStorage.setItem(`fitpro_grocery_${currentUser.uid}`, JSON.stringify(gdoc.data().items));
+            }
+        } catch (e) {}
+    }
+
+    function getGrocery() {
+        return JSON.parse(localStorage.getItem(`fitpro_grocery_${currentUser.uid}`)) || [];
+    }
+    function saveGrocery(list) {
+        localStorage.setItem(`fitpro_grocery_${currentUser.uid}`, JSON.stringify(list));
+        if (firebaseReady && currentUser.uid) {
+            db.collection('users').doc(currentUser.uid).collection('data').doc('grocery').set({ items: list }).catch(() => {});
+        }
+    }
+
+    /* ================== الأونبوردنج ================== */
+    window.onload = function() {
+        const local = JSON.parse(localStorage.getItem('fitpro_user') || 'null');
+        if (firebaseReady) {
+            firebase.auth().onAuthStateChanged(async (u) => {
+                if (u) {
+                    if (!currentUser || currentUser.uid !== u.uid) {
+                        await loadRemoteProfile(u.uid, u.email);
+                    }
+                    routeAfterAuth();
+                } else {
+                    currentUser = null;
+                    showOnboarding('auth-screen');
+                }
+            });
+        } else {
+            currentUser = local;
+            routeAfterAuth();
+        }
+    };
+
+    function showOnboarding(id) {
+        ['auth-screen', 'gender-screen', 'setup-screen', 'main-app'].forEach(s => {
+            document.getElementById(s).classList.add('hidden');
+        });
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function selectGender(gender) {
+        currentUser.gender = gender;
+        applyTheme(gender);
+        document.getElementById('setup-title').innerText = gender === 'male'
+            ? 'كابتن ماكس معاك! دخل بياناتك 💪'
+            : 'كابتن ليزا معاكي! دخلي بياناتك 🌸';
+        showOnboarding('setup-screen');
+    }
+
+    function applyTheme(gender) {
+        if (gender === 'female') document.body.classList.add('female-theme');
+        else document.body.classList.remove('female-theme');
+    }
+
+    function calculateLockedTargets(userObj) {
+        const age = Number(userObj.age) || 25;
+        const height = Number(userObj.height) || 165;
+        const weight = Number(userObj.weight) || 75;
+        const targetWeight = Number(userObj.targetWeight) || weight;
+        const activity = Number(userObj.activity) || 1.55;
+        const isMale = userObj.gender === 'male';
+
+        const bmr = (10 * weight) + (6.25 * height) - (5 * age) + (isMale ? 5 : -161);
+        const tdee = bmr * activity;
+        const diffToTarget = weight - targetWeight;
+        let adjustment = 0;
+
+        if (diffToTarget > 1) {
+            const desiredDeficit = Math.min(650, Math.max(450, Math.round(diffToTarget * 25)));
+            const floorCals = isMale ? 1500 : 1200;
+            const maxAllowedDeficit = Math.max(0, Math.round(tdee - floorCals));
+            adjustment = -Math.min(desiredDeficit, maxAllowedDeficit);
+        } else if (diffToTarget < -1) {
+            adjustment = 300;
+        }
+
+        const cals = Math.round(tdee + adjustment);
+        const referenceMass = diffToTarget > 1 ? Math.max(targetWeight, weight * 0.85) : weight;
+        const proteinTarget = Math.max(60, Math.round(referenceMass * 1.6));
+        const fatTarget = Math.max(35, Math.round((cals * 0.25) / 9));
+        const remainingForCarbs = Math.max(80, cals - (proteinTarget * 4) - (fatTarget * 9));
+        const carbTarget = Math.round(remainingForCarbs / 4);
+
+        return { cals, proteinTarget, fatTarget, carbTarget };
+    }
+
+    function ensureLockedPlan() {
+        if (!currentUser || !currentUser.ready) return;
+        if (!currentUser.cals || !currentUser.proteinTarget || !currentUser.fatTarget || !currentUser.carbTarget) {
+            const locked = calculateLockedTargets(currentUser);
+            currentUser = { ...currentUser, ...locked };
+            persistLocalUser();
+            syncUserToCloud();
+        }
+    }
+
+    async function saveProfile() {
+        const age = parseFloat(document.getElementById('user-age').value);
+        const height = parseFloat(document.getElementById('user-height').value);
+        const weight = parseFloat(document.getElementById('user-weight').value);
+        const targetWeight = parseFloat(document.getElementById('target-weight').value);
+        const activity = parseFloat(document.getElementById('user-activity').value);
+        if (!age || !height || !weight || !targetWeight) return alert('املى كل البيانات بالأرقام');
+
+        const todayStr = toLocalIso(new Date());
+        const baseUser = { ...currentUser, age, height, weight, targetWeight, activity, joinDate: currentUser.joinDate || todayStr, startWeight: currentUser.startWeight || weight, ready: true };
+        const locked = calculateLockedTargets(baseUser);
+        currentUser = { ...baseUser, ...locked };
+        persistLocalUser();
+        await syncUserToCloud();
+        showOnboarding('main-app');
+        initApp();
+        switchPage('plan', null);
+    }
+
+    /* ================== التطبيق ================== */
+    function syncCoachIdentity() {
+        const isMale = (currentUser && currentUser.gender) === 'male';
+        applyTheme(isMale ? 'male' : 'female');
+        setPwaTheme(isMale);
+        const coachEmoji = isMale ? '👦' : '👧';
+        const coachThemeClass = isMale ? 'max-blue' : 'lisa-pink';
+
+        ['log-coach-avatar', 'header-coach-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.innerHTML = '<img src="' + (isMale ? 'captain-max.jpg' : 'captain-lisa.jpg') + '" alt="' + (isMale ? 'كابتن ماكس' : 'كابتن ليزا') + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+                el.classList.remove('max-blue', 'lisa-pink');
+                el.classList.add(coachThemeClass);
+            }
+        });
+
+        const planCoachEl = document.getElementById('plan-coach-name');
+        if (planCoachEl) planCoachEl.innerText = isMale ? 'كابتن ماكس' : 'كابتن ليزا';
+
+        const motTitleEl = document.getElementById('mot-coach-title');
+        if (motTitleEl) motTitleEl.innerText = isMale ? 'كابتن ماكس يتابع تقدمك 🔥' : 'كابتن ليزا تتابع تقدمك 🌸';
+    }
+
+    function initApp() {
+        ensureLockedPlan();
+        syncCoachIdentity();
+        document.getElementById('account-name').innerText = currentUser.name || '--';
+        document.getElementById('account-email').innerText = currentUser.email || '--';
+        buildWeekStrip();
+        renderLogPage();
+        renderRecipes();
+        renderPlanPage();
+        renderGroceryPage();
+    }
+
+    function switchPage(pageName, navEl) {
+        document.querySelectorAll('.app-page').forEach(p => p.classList.add('hidden'));
+        document.getElementById('page-' + pageName).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if (navEl) navEl.classList.add('active');
+        if (pageName === 'requests') renderRequestsPage();
+    }
+
+    function buildWeekStrip() {
+        const strip = document.getElementById('week-strip');
+        strip.innerHTML = '';
+        const daysAr = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+        const base = new Date();
+
+        for (let i = -3; i <= 3; i++) {
+            const d = new Date(base);
+            d.setDate(base.getDate() + i);
+            const iso = toLocalIso(d);
+            const isActive = iso === selectedDate ? 'active' : '';
+            const isAutoFree = isAutomaticFreeDay(iso);
+            strip.innerHTML += `
+                <div class="day-pill ${isActive}" onclick="selectDay('${iso}')">
+                    <div class="day-name">${daysAr[d.getDay()]}${isAutoFree ? ' 🍕' : ''}</div>
+                    <div class="day-num" style="${isAutoFree && !isActive ? 'border-color:#f59e0b; background:#fef3c7; color:#b45309;' : ''}">${d.getDate()}</div>
+                </div>
+            `;
+        }
+    }
+
+    function selectDay(iso) {
+        selectedDate = iso;
+        buildWeekStrip();
+        renderLogPage();
+    }
+
+    function isAutomaticFreeDay(dateStr) {
+        const joinStr = (currentUser && currentUser.joinDate) ? currentUser.joinDate : toLocalIso(new Date());
+        const start = new Date(joinStr + 'T00:00:00');
+        const target = new Date(dateStr + 'T00:00:00');
+        const diffDays = Math.floor((target - start) / (1000 * 60 * 60 * 24));
+        return diffDays > 0 && diffDays % 7 === 0;
+    }
+
+    function hasDayActivity(dayObj) {
+        if (!dayObj) return false;
+        const hasMeals = Array.isArray(dayObj.meals) && dayObj.meals.length > 0;
+        const hasWater = (Number(dayObj.water) || 0) > 0;
+        return hasMeals || hasWater;
+    }
+
+    function computeRealStreak() {
+        if (!currentUser || !currentUser.uid) return 0;
+        let streak = 0;
+        const cursor = new Date();
+        const todayRaw = JSON.parse(localStorage.getItem(`fitpro_log_${currentUser.uid}_${toLocalIso(cursor)}`) || 'null');
+
+        let checkDate = new Date(cursor);
+        if (!hasDayActivity(todayRaw)) {
+            checkDate.setDate(checkDate.getDate() - 1);
+            const yRaw = JSON.parse(localStorage.getItem(`fitpro_log_${currentUser.uid}_${toLocalIso(checkDate)}`) || 'null');
+            if (!hasDayActivity(yRaw)) return 0;
+        }
+
+        while (true) {
+            const iso = toLocalIso(checkDate);
+            const raw = JSON.parse(localStorage.getItem(`fitpro_log_${currentUser.uid}_${iso}`) || 'null');
+            if (hasDayActivity(raw)) {
+                streak++;
+                checkDate.setDate(checkDate.getDate() - 1);
+            } else break;
+        }
+        return streak;
+    }
+
+    function updateStreakUI() {
+        const prevStreak = Number(window._lastStreakCount || 0);
+        const streak = computeRealStreak();
+        window._lastStreakCount = streak;
+        const isLit = streak > 0;
+
+        ['streak-badge-1', 'streak-badge-2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.toggle('on', isLit);
+                el.classList.toggle('off', !isLit);
+            }
+        });
+        const s1 = document.getElementById('streak-days');
+        const s2 = document.getElementById('streak-days-2');
+        const bCount = document.getElementById('badge-streak-count');
+        const bChip = document.getElementById('badge-streak');
+        if (s1) s1.innerText = streak;
+        if (s2) s2.innerText = streak;
+        if (bCount) bCount.innerText = streak;
+        if (bChip) bChip.classList.toggle('unlocked', isLit);
+
+        if (streak > prevStreak && streak >= 1) {
+            showToast(coachSay(streak === 1 ? 'streakNew' : 'streakUp', { n: streak }));
+        }
+    }
+
+    function showStreakBadgeInfo() {
+        const s = computeRealStreak();
+        if (s === 0) showToast('الشعلة مطفية حالياً — سجل وجبة أو كوب مياه عشان تبدأ أول يوم');
+        else showToast(`🔥 استمرارية ${s} ${s === 1 ? 'يوم' : 'أيام'} متتالية! حافظ على الحماس`);
+    }
+
+    /* ================== صفحة السجل ================== */
+    function renderLogPage() {
+        ensureLockedPlan();
+        syncCoachIdentity();
+        const data = getDayData();
+        const isFreeNow = isAutomaticFreeDay(selectedDate);
+        const targetCals = isFreeNow ? currentUser.cals + 500 : currentUser.cals;
+
+        document.getElementById('free-day-banner').classList.toggle('hidden', !isFreeNow);
+        if (isFreeNow) document.getElementById('free-day-limit').innerText = targetCals;
+        document.getElementById('free-day-pill').innerText = isFreeNow ? '🍕 يوم فري تلقائي' : '📅 فري كل 7 أيام';
+
+        let eatenCals = 0, eatenP = 0, eatenF = 0, eatenC = 0;
+        const listEl = document.getElementById('logged-meals-list');
+        listEl.innerHTML = '';
+
+        data.meals.forEach((m, idx) => {
+            eatenCals += m.cals; eatenP += m.protein; eatenF += m.fats; eatenC += m.carbs;
+            const thumbHtml = m.image
+                ? `<img src="${m.image}" class="meal-thumb">`
+                : `<div class="meal-thumb">${m.emoji || '🍽️'}</div>`;
+            listEl.innerHTML += `
+                <div class="logged-meal-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="meal-tag">${m.slotName}${m.freeDay ? ' • 🍕 فري' : ''}</span>
+                        <span style="color:var(--text-muted); cursor:pointer; font-weight:bold;" onclick="removeMeal(${idx})">⋮ حذف</span>
+                    </div>
+                    <div class="meal-row">
+                        <div style="flex:1;">
+                            <strong style="font-size:14px;">${m.name}</strong>
+                            <div class="meal-macros-mini">
+                                <span>🔥 <strong>${m.cals}</strong> سعرة</span>
+                                <span>🌾 ${m.carbs}g</span>
+                                <span>💧 ${m.fats}g</span>
+                                <span>🥩 ${m.protein}g</span>
+                            </div>
+                        </div>
+                        ${thumbHtml}
+                    </div>
+                </div>
+            `;
+        });
+
+        if (data.meals.length === 0) {
+            listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px;">مفيش وجبات متسجلة اليوم.. اضغط (+) لتسجيل وجبتك</p>`;
+        }
+
+        document.getElementById('p-target').innerText = currentUser.proteinTarget;
+        document.getElementById('p-eaten').innerText = Math.round(eatenP);
+        document.getElementById('f-target').innerText = currentUser.fatTarget;
+        document.getElementById('f-eaten').innerText = Math.round(eatenF);
+        document.getElementById('c-target').innerText = currentUser.carbTarget;
+        document.getElementById('c-eaten').innerText = Math.round(eatenC);
+
+        renderSegmentedBar('bar-protein', eatenP, currentUser.proteinTarget, 'protein');
+        renderSegmentedBar('bar-fat', eatenF, currentUser.fatTarget, 'fat');
+        renderSegmentedBar('bar-carb', eatenC, currentUser.carbTarget, 'carb');
+
+        const rem = Math.round(targetCals - eatenCals);
+        document.getElementById('rem-cals').innerText = rem;
+        document.getElementById('rem-cals').style.color = rem < 0 ? 'var(--danger)' : 'var(--text-main)';
+        document.getElementById('total-eaten-cals').innerText = Math.round(eatenCals);
+
+        const ratio = Math.min(Math.max(eatenCals / targetCals, 0), 1);
+        document.getElementById('cal-ring-circle').style.strokeDashoffset = 301.6 * (1 - ratio);
+
+        document.getElementById('water-val').innerText = data.water;
+        const pBadge = document.getElementById('badge-protein');
+        const wBadge = document.getElementById('badge-water');
+        if (pBadge) pBadge.classList.toggle('unlocked', eatenP >= currentUser.proteinTarget * 0.7);
+        if (wBadge) wBadge.classList.toggle('unlocked', data.water >= 8);
+        updateStreakUI();
+        const todayIsoNow = toLocalIso(new Date());
+        if (selectedDate === todayIsoNow && currentUser && currentUser.uid) {
+            const lk = `fitpro_lastseen_${currentUser.uid}`;
+            const lastSeen = localStorage.getItem(lk);
+            if (lastSeen && lastSeen !== todayIsoNow && !window._returnToastDone) {
+                const gap = Math.floor((new Date(todayIsoNow + 'T00:00:00') - new Date(lastSeen + 'T00:00:00')) / 86400000);
+                if (gap >= 2) { window._returnToastDone = true; setTimeout(() => showToast(coachSay('returning', { n: gap })), 1200); }
+            }
+            localStorage.setItem(lk, todayIsoNow);
+        }
+        evaluateProgressMotivation(eatenCals, targetCals, eatenP, data.water, data.meals.length, Boolean(window._shouldNotifyProgress));
+        window._shouldNotifyProgress = false;
+    }
+
+    function renderSegmentedBar(elId, val, max, typeClass) {
+        const container = document.getElementById(elId);
+        container.innerHTML = '';
+        const totalSegs = 16;
+        const filledCount = Math.min(Math.round((val / max) * totalSegs), totalSegs);
+        for (let i = 0; i < totalSegs; i++) {
+            container.innerHTML += `<div class="seg ${i < filledCount ? 'filled ' + typeClass : ''}"></div>`;
+        }
+    }
+
+    function changeWater(delta) {
+        const data = getDayData();
+        data.water = Math.max(0, Math.min(12, data.water + delta));
+        saveDayData(data);
+    }
+
+    function removeMeal(idx) {
+        const data = getDayData();
+        data.meals.splice(idx, 1);
+        saveDayData(data);
+    }
+
+    /* ================== إضافة الوجبات ================== */
+    function openQuickMealPicker() { document.getElementById('quick-picker-modal').classList.add('open'); }
+    function closeQuickPicker() { document.getElementById('quick-picker-modal').classList.remove('open'); }
+
+    function openAddFoodModal(slotId, slotName) {
+        closeQuickPicker();
+        activeMealSlot = { id: slotId, name: slotName };
+        document.getElementById('add-modal-title').innerText = `إضافة إلى ${slotName}`;
+        document.getElementById('add-food-modal').classList.add('open');
+    }
+
+    function closeAddFoodModal() {
+        document.getElementById('add-food-modal').classList.remove('open');
+        document.getElementById('food-desc-input').value = '';
+        document.getElementById('live-ai-box').classList.add('hidden');
+        document.getElementById('photo-ai-card').classList.add('hidden');
+        document.getElementById('photo-desc-box').classList.add('hidden');
+        document.getElementById('barcode-ai-card').classList.add('hidden');
+        document.getElementById('photo-preview-area').innerHTML = '';
+        document.getElementById('photo-desc-input').value = '';
+        document.getElementById('barcode-status').innerText = '';
+        liveParsedData = null; photoParsedData = null; photoImageData = null; barcodeParsedData = null;
+    }
+
+    function switchAddTab(tab, btn) {
+        ['text', 'photo', 'barcode'].forEach(t => document.getElementById('add-tab-' + t).classList.add('hidden'));
+        document.getElementById('add-tab-' + tab).classList.remove('hidden');
+        document.querySelectorAll('#add-food-modal .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function analyzeTextToData(text) {
+        let parts = text.split(/(?:\s+و\s+|\s+مع\s+|\+|،|,)/);
+        let cals = 0, p = 0, c = 0, f = 0, lines = [];
+
+        parts.forEach(part => {
+            part = part.trim();
+            if (!part) return;
+            let mult = 1;
+            if (/نص|نصف/.test(part)) mult = 0.5;
+            else if (/ربع/.test(part)) mult = 0.25;
+            else if (/تالت|تلات|3|٣/.test(part)) mult = 3;
+            else if (/رابع|اربع|4|٤/.test(part)) mult = 4;
+            else if (/خمس|5|٥/.test(part)) mult = 5;
+            else if (/معلقتين|2|٢/.test(part)) mult = 2;
+            else {
+                const m = part.match(/(\d+)/);
+                if (m) mult = parseFloat(m[1]) >= 50 ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+            }
+
+            let found = EGYPTIAN_FOOD_DB.find(item => item.keys.some(k => part.includes(k)));
+            if (found) {
+                let mc = Math.round(found.cals * mult);
+                cals += mc; p += found.p * mult; c += found.c * mult; f += found.f * mult;
+                lines.push(`• ${part} ≈ <b>${mc} سعرة</b>`);
+            } else {
+                let mc = Math.round(160 * mult);
+                cals += mc; p += 7 * mult; c += 20 * mult; f += 5 * mult;
+                lines.push(`• ${part} ≈ <b>${mc} سعرة (تقدير عام)</b>`);
+            }
+        });
+
+        return { cals: Math.round(cals), protein: Math.round(p), carbs: Math.round(c), fats: Math.round(f), lines };
+    }
+
+    function liveAnalyzeMeal() {
+        const text = document.getElementById('food-desc-input').value.trim();
+        const box = document.getElementById('live-ai-box');
+        if (!text) { box.classList.add('hidden'); liveParsedData = null; return; }
+
+        const r = analyzeTextToData(text);
+        liveParsedData = { name: text, cals: r.cals, protein: r.protein, carbs: r.carbs, fats: r.fats, emoji: '🥗' };
+
+        document.getElementById('live-ai-details').innerHTML = r.lines.join('<br>');
+        document.getElementById('ai-cals').innerText = r.cals;
+        document.getElementById('ai-p').innerText = r.protein;
+        document.getElementById('ai-c').innerText = r.carbs;
+        document.getElementById('ai-f').innerText = r.fats;
+        box.classList.remove('hidden');
+    }
+
+    function confirmAddTextMeal() {
+        if (!liveParsedData) return alert('اكتب وجبتك الأول');
+        pushMealToLog(liveParsedData);
+        closeAddFoodModal();
+    }
+
+    /* صورة + وصف كتابي */
+    function handlePhotoUpload() {
+        const file = document.getElementById('meal-photo-file').files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 420 / Math.max(img.width, img.height));
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                photoImageData = canvas.toDataURL('image/jpeg', 0.6);
+                const freeBadge = isAutomaticFreeDay(selectedDate) ? `<div style="background:#f59e0b; color:white; font-size:11px; padding:3px 8px; border-radius:6px; margin-top:4px; display:inline-block;">📸 موثق: اليوم الفري</div>` : '';
+                document.getElementById('photo-preview-area').innerHTML = `<img src="${photoImageData}" style="max-height:130px; border-radius:12px;"><br>${freeBadge}`;
+                document.getElementById('photo-desc-box').classList.remove('hidden');
+                liveAnalyzePhotoMeal();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function liveAnalyzePhotoMeal() {
+        const text = document.getElementById('photo-desc-input').value.trim();
+        const card = document.getElementById('photo-ai-card');
+        if (!photoImageData) { card.classList.add('hidden'); return; }
+        if (!text) {
+            photoParsedData = {
+                name: isAutomaticFreeDay(selectedDate) ? 'وجبة اليوم الفري المصورة 🍕' : 'وجبة مصورة',
+                cals: 400, protein: 20, carbs: 40, fats: 15,
+                image: photoImageData, freeDay: isAutomaticFreeDay(selectedDate)
+            };
+            document.getElementById('photo-ai-details').innerHTML = 'اكتب وصف بسيط للأكل (مثال: ربع فرخة مع رز) والحسبة هتبقى أدق من التقدير العام';
+            document.getElementById('photo-cals').innerText = photoParsedData.cals;
+            document.getElementById('photo-p').innerText = photoParsedData.protein;
+            document.getElementById('photo-c').innerText = photoParsedData.carbs;
+            document.getElementById('photo-f').innerText = photoParsedData.fats;
+            card.classList.remove('hidden');
+            return;
+        }
+        const r = analyzeTextToData(text);
+        photoParsedData = { name: text, cals: r.cals, protein: r.protein, carbs: r.carbs, fats: r.fats, image: photoImageData, freeDay: isAutomaticFreeDay(selectedDate) };
+        document.getElementById('photo-ai-details').innerHTML = r.lines.join('<br>');
+        document.getElementById('photo-cals').innerText = r.cals;
+        document.getElementById('photo-p').innerText = r.protein;
+        document.getElementById('photo-c').innerText = r.carbs;
+        document.getElementById('photo-f').innerText = r.fats;
+        card.classList.remove('hidden');
+    }
+
+    function confirmAddPhotoMeal() {
+        if (photoParsedData) { pushMealToLog(photoParsedData); closeAddFoodModal(); }
+    }
+
+    /* باركود حقيقي: مسح بالكاميرا + بحث OpenFoodFacts */
+    function openBarcodeScanner() {
+        document.getElementById('barcode-scanner-modal').classList.add('open');
+        const hint = document.getElementById('scanner-hint');
+        hint.innerText = 'ثبت الموبايل على الباركود لحد ما يتقري';
+        try {
+            if (!window.Html5Qrcode) throw new Error('lib');
+            barcodeScanner = new Html5Qrcode('barcode-reader');
+            barcodeScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 250, height: 130 } },
+                (decoded) => {
+                    closeBarcodeScanner();
+                    lookupBarcode(decoded);
+                },
+                () => {}
+            ).catch(() => {
+                hint.innerText = 'الكاميرا مش متاحة هنا — اكتب رقم الباركود يدوي تحت';
+            });
+        } catch (e) {
+            hint.innerText = 'الكاميرا مش متاحة هنا — اكتب رقم الباركود يدوي تحت';
+        }
+    }
+
+    function closeBarcodeScanner() {
+        document.getElementById('barcode-scanner-modal').classList.remove('open');
+        if (barcodeScanner) {
+            barcodeScanner.stop().catch(() => {});
+            barcodeScanner = null;
+        }
+    }
+
+    async function lookupBarcode(code) {
+        const status = document.getElementById('barcode-status');
+        const card = document.getElementById('barcode-ai-card');
+        code = String(code || '').trim();
+        if (!code) return;
+        card.classList.add('hidden');
+        status.innerText = '⏳ بدور على المنتج...';
+        try {
+            const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_ar,brands,nutriments`);
+            const json = await res.json();
+            if (!json || json.status !== 1 || !json.product) {
+                status.innerText = 'المنتج ده مش موجود في قاعدة البيانات — تقدر تضيفه من خانة "اوصف وجبتك"';
+                return;
+            }
+            const prod = json.product;
+            const n = prod.nutriments || {};
+            const name = prod.product_name_ar || prod.product_name || 'منتج معلب';
+            const brand = prod.brands ? ` (${prod.brands.split(',')[0]})` : '';
+            barcodeParsedData = {
+                per100: true,
+                name: name + brand,
+                cals: Math.round(n['energy-kcal_100g'] || n['energy-kcal'] || 0),
+                protein: Math.round(n.proteins_100g || 0),
+                carbs: Math.round(n.carbohydrates_100g || 0),
+                fats: Math.round(n.fat_100g || 0),
+                emoji: '📦'
+            };
+            if (!barcodeParsedData.cals) {
+                status.innerText = 'المنتج موجود بس بياناته الغذائية ناقصة — جرب خانة الوصف';
+                return;
+            }
+            document.getElementById('barcode-grams').value = 100;
+            rescaleBarcode();
+            status.innerText = '';
+            card.classList.remove('hidden');
+        } catch (e) {
+            status.innerText = 'مفيش نت دلوقتي — جرب تاني أو اكتب الوصف يدوي';
+        }
+    }
+
+    function rescaleBarcode() {
+        if (!barcodeParsedData) return;
+        const grams = Math.max(1, parseFloat(document.getElementById('barcode-grams').value) || 100);
+        const k = grams / 100;
+        document.getElementById('barcode-meal-name').innerText = `${barcodeParsedData.name} — ${grams} جرام`;
+        document.getElementById('barcode-meal-stats').innerText =
+            `${Math.round(barcodeParsedData.cals * k)} سعرة | بروتين ${Math.round(barcodeParsedData.protein * k)}g | كارب ${Math.round(barcodeParsedData.carbs * k)}g | دهون ${Math.round(barcodeParsedData.fats * k)}g`;
+    }
+
+    function confirmAddBarcodeMeal() {
+        if (!barcodeParsedData) return;
+        const grams = Math.max(1, parseFloat(document.getElementById('barcode-grams').value) || 100);
+        const k = grams / 100;
+        pushMealToLog({
+            name: `${barcodeParsedData.name} (${grams} جرام)`,
+            cals: Math.round(barcodeParsedData.cals * k),
+            protein: Math.round(barcodeParsedData.protein * k),
+            carbs: Math.round(barcodeParsedData.carbs * k),
+            fats: Math.round(barcodeParsedData.fats * k),
+            emoji: '📦'
+        });
+        closeAddFoodModal();
+    }
+
+    function pushMealToLog(mealObj) {
+        const data = getDayData();
+        if (isAutomaticFreeDay(selectedDate) && mealObj.freeDay === undefined) mealObj.freeDay = false;
+        data.meals.push({ ...mealObj, slotName: activeMealSlot.name });
+        saveDayData(data);
+
+        const totalP = data.meals.reduce((s, m) => s + m.protein, 0);
+        const totalCals = data.meals.reduce((s, m) => s + m.cals, 0);
+
+        if (totalCals > currentUser.cals * 0.5 && totalP < currentUser.proteinTarget * 0.35) {
+            showToast(coachSay('mealLoggedLowProtein', { name: mealObj.name, cals: mealObj.cals }));
+        } else {
+            showToast(coachSay('mealLogged', { name: mealObj.name, cals: mealObj.cals }));
+        }
+    }
+
+    /* ================== الوصفات ================== */
+    function filterRecipes(cat, el) {
+        currentRecipeFilter = cat;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        renderRecipes();
+    }
+
+    function renderRecipes() {
+        const q = document.getElementById('recipe-search').value.trim();
+        const grid = document.getElementById('recipes-grid');
+        grid.innerHTML = '';
+        EGYPTIAN_DIET_RECIPES.filter(r => {
+            const matchCat = currentRecipeFilter === 'all' || r.category === currentRecipeFilter;
+            const matchQ = !q || r.title.includes(q);
+            return matchCat && matchQ;
+        }).forEach(r => {
+            grid.innerHTML += `
+                <div class="recipe-card" onclick="openRecipeModal(${r.id})">
+                    <div class="recipe-img-box" style="overflow:hidden;">
+                        ${r.img ? `<img src="${r.img}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">` : `<span>${r.emoji}</span>`}
+                        <div class="recipe-fav">🤍</div>
+                        <div class="recipe-time-badge">${r.time}</div>
+                    </div>
+                    <div class="recipe-info">
+                        <div class="recipe-title">${r.title}</div>
+                        <div class="recipe-meta">🔥 ${r.cals} سعرة • 🥩 ${r.protein}g</div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function openRecipeModal(id) {
+        selectedRecipe = EGYPTIAN_DIET_RECIPES.find(r => r.id === id);
+        if (!selectedRecipe) return;
+        document.getElementById('rd-category').innerText = selectedRecipe.category + ' دايت';
+        document.getElementById('rd-emoji').innerHTML = selectedRecipe.img
+            ? `<img src="${selectedRecipe.img}" alt="${selectedRecipe.title}" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;">`
+            : selectedRecipe.emoji;
+        document.getElementById('rd-title').innerText = selectedRecipe.title;
+        document.getElementById('rd-time').innerText = selectedRecipe.time;
+        document.getElementById('rd-cals').innerText = selectedRecipe.cals;
+        document.getElementById('rd-protein').innerText = selectedRecipe.protein;
+        document.getElementById('rd-steps').innerText = selectedRecipe.steps;
+        document.getElementById('rd-ingredients').innerHTML = selectedRecipe.ingredients.map(i => `<li>${i}</li>`).join('');
+        document.getElementById('recipe-detail-modal').classList.add('open');
+    }
+
+    function closeRecipeModal() { document.getElementById('recipe-detail-modal').classList.remove('open'); }
+
+    function logRecipeAsMeal() {
+        if (!selectedRecipe) return;
+        activeMealSlot = { id: 'lunch', name: selectedRecipe.category };
+        pushMealToLog({
+            name: selectedRecipe.title,
+            cals: selectedRecipe.cals,
+            protein: selectedRecipe.protein,
+            carbs: selectedRecipe.carbs,
+            fats: selectedRecipe.fats,
+            emoji: selectedRecipe.emoji
+        });
+        closeRecipeModal();
+        switchPage('log', document.querySelectorAll('.nav-item')[2]);
+    }
+
+    function addRecipeToGrocery() {
+        if (!selectedRecipe) return;
+        let list = getGrocery();
+        selectedRecipe.ingredients.forEach(ing => { if (!list.includes(ing)) list.push(ing); });
+        saveGrocery(list);
+        renderGroceryPage();
+        closeRecipeModal();
+        alert('تمت إضافة مقادير الوصفة لقائمة البقالة 🛒');
+    }
+
+    /* ================== البقالة ================== */
+    function renderGroceryPage() {
+        const list = getGrocery();
+        const box = document.getElementById('grocery-list');
+        if (list.length === 0) {
+            box.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px;">قائمة البقالة فاضية حالياً</p>`;
+            return;
+        }
+        box.innerHTML = list.map((item, i) => `
+            <div class="grocery-item">
+                <label style="display:flex; align-items:center; gap:10px; margin:0; cursor:pointer;">
+                    <input type="checkbox" style="width:18px; height:18px; margin:0;">
+                    <span>${item}</span>
+                </label>
+                <span style="color:var(--danger); cursor:pointer;" onclick="deleteGrocery(${i})">✕</span>
+            </div>
+        `).join('');
+    }
+
+    function addManualGrocery() {
+        const val = document.getElementById('new-grocery-item').value.trim();
+        if (!val) return;
+        let list = getGrocery();
+        list.push(val);
+        saveGrocery(list);
+        document.getElementById('new-grocery-item').value = '';
+        renderGroceryPage();
+    }
+
+    function deleteGrocery(i) {
+        let list = getGrocery();
+        list.splice(i, 1);
+        saveGrocery(list);
+        renderGroceryPage();
+    }
+
+    function clearGrocery() {
+        saveGrocery([]);
+        renderGroceryPage();
+    }
+
+    /* ================== الخطة والوزن ================== */
+    function renderPlanPage() {
+        document.getElementById('plan-curr-w').innerText = currentUser.weight;
+        document.getElementById('plan-target-w').innerText = currentUser.targetWeight;
+        document.getElementById('plan-cals').innerText = currentUser.cals;
+        document.getElementById('plan-p').innerText = currentUser.proteinTarget;
+        document.getElementById('plan-c').innerText = currentUser.carbTarget;
+        document.getElementById('plan-f').innerText = currentUser.fatTarget;
+    }
+
+    async function updateUserWeight() {
+        const nw = parseFloat(document.getElementById('plan-new-weight').value);
+        if (!nw) return;
+        const diff = (currentUser.weight - nw).toFixed(1);
+        currentUser.weight = nw;
+        ensureLockedPlan();
+        persistLocalUser();
+        await syncUserToCloud();
+        document.getElementById('plan-new-weight').value = '';
+        renderPlanPage();
+
+        const msgEl = document.getElementById('mot-coach-msg');
+        let pMsg;
+        if (diff > 0) {
+            const startW = Number(currentUser.startWeight) || (nw + Number(diff));
+            const totalGoal = startW - Number(currentUser.targetWeight);
+            const lostTotal = startW - nw;
+            if (nw <= currentUser.targetWeight) pMsg = coachSay('goalReached');
+            else if (totalGoal > 0 && lostTotal >= totalGoal / 2 && (lostTotal - Number(diff)) < totalGoal / 2) pMsg = coachSay('halfway');
+            else pMsg = coachSay('weightDown', { diff: diff });
+        } else {
+            pMsg = coachSay('weightUp');
+        }
+        if (msgEl) msgEl.innerText = pMsg;
+        showToast(pMsg);
+    }
+
+    /* ================== الكابتن والتحفيز ================== */
+    function showToast(msg) {
+        const t = document.getElementById('celebrate-toast');
+        if (!t) return;
+        t.innerText = msg;
+        t.classList.add('show');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function evaluateProgressMotivation(eatenCals, targetCals, eatenP, water, mealsCount, notifyToast = false) {
+        const msgEl = document.getElementById('mot-coach-msg');
+        const hour = new Date().getHours();
+        const isToday = selectedDate === toLocalIso(new Date());
+        const isFreeNow = isAutomaticFreeDay(selectedDate);
+        let sit;
+        if (isFreeNow && eatenCals > targetCals) sit = 'freeDayOver';
+        else if (isFreeNow) sit = 'freeDay';
+        else if (eatenCals > targetCals) sit = 'overCap';
+        else if (mealsCount === 0 && isToday && hour >= 20) sit = 'skippedLate';
+        else if (mealsCount === 0 && isToday && hour >= 15) sit = 'skippedAfternoon';
+        else if (mealsCount === 0 && water === 0) sit = 'greetMorning';
+        else if (mealsCount <= 1 && isToday && hour >= 21) sit = 'skippedLate';
+        else if (isToday && hour >= 20 && eatenP < currentUser.proteinTarget * 0.5 && mealsCount > 0) sit = 'lowProtein';
+        else if (eatenCals > 0 && eatenCals <= targetCals && eatenP >= currentUser.proteinTarget * 0.7) sit = 'onTrack';
+        else if (eatenCals > targetCals * 0.8) sit = 'nearLimit';
+        else if (water >= 8) sit = 'waterDone';
+        else if (eatenCals > 0) sit = 'progress';
+        else sit = 'greetMorning';
+        const phrase = coachSay(sit, { cap: targetCals });
+        if (msgEl) msgEl.innerText = phrase;
+
+        if (notifyToast) {
+            const sig = `${selectedDate}|${phrase}`;
+            if (window._lastAutoToastSig !== sig) {
+                window._lastAutoToastSig = sig;
+                showToast(phrase);
+            }
+        }
+    }
+
+
+    /* ================== الطلبات ================== */
+    const ADMIN_EMAIL = 'nadashandy37@gmail.com';
+    const REQ_STATUS = { new: 'جديد 📩', progress: 'قيد التنفيذ ⏳', done: 'تم ✅' };
+    function escH(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    async function submitRequest() {
+        const ta = document.getElementById('new-request-text');
+        const text = (ta.value || '').trim();
+        if (!text) return showToast('اكتب طلبك الأول');
+        if (!currentUser || !currentUser.uid) return showToast('سجل دخول الأول');
+        if (!firebaseReady || !db) return showToast('الطلبات محتاجة إنترنت وحساب مسجل');
+        try {
+            await db.collection('requests').add({
+                uid: currentUser.uid,
+                email: currentUser.email || '',
+                name: currentUser.name || '',
+                text: text,
+                status: 'new',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            ta.value = '';
+            showToast('وصل طلبك 📮 هتشوف حالته هنا');
+            renderRequestsPage();
+        } catch (e) { showToast('حصل خطأ في الإرسال، جرب تاني'); }
+    }
+    function reqTime(r) {
+        try { if (r.createdAt && r.createdAt.seconds) return new Date(r.createdAt.seconds * 1000).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); } catch (e) {}
+        return '';
+    }
+    function reqCardHtml(r, isAdminView) {
+        const statusControl = isAdminView
+            ? `<select onchange="setRequestStatus('${r.id}', this.value)" style="font-size:12px; padding:5px 8px; border-radius:8px; border:1.5px solid var(--border-color); background:white; font-family:inherit;">
+                   <option value="new" ${r.status === 'new' ? 'selected' : ''}>جديد 📩</option>
+                   <option value="progress" ${r.status === 'progress' ? 'selected' : ''}>قيد التنفيذ ⏳</option>
+                   <option value="done" ${r.status === 'done' ? 'selected' : ''}>تم ✅</option>
+               </select>`
+            : `<span style="font-size:11px; font-weight:bold; background:var(--primary-light); color:var(--primary-dark); padding:4px 10px; border-radius:12px;">${REQ_STATUS[r.status] || REQ_STATUS.new}</span>`;
+        const ownerLine = isAdminView ? `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">👤 ${escH(r.name || r.email || 'مستخدم')}</div>` : '';
+        return `<div style="background:var(--card-bg,#fff); border:1.5px solid var(--border-color); border-radius:14px; padding:12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                ${statusControl}
+                <span style="font-size:11px; color:var(--text-muted);">${reqTime(r)}</span>
+            </div>
+            ${ownerLine}
+            <div style="font-size:14px; line-height:1.7; color:var(--text-main);">${escH(r.text)}</div>
+        </div>`;
+    }
+    async function renderRequestsPage() {
+        const listEl = document.getElementById('requests-list');
+        if (!listEl) return;
+        if (!firebaseReady || !db || !currentUser || !currentUser.uid) {
+            listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:16px;">سجل دخول بحساب عشان تبعت وتتابع طلباتك</p>';
+            return;
+        }
+        listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:12px;">بيحمل...</p>';
+        try {
+            const snap = await db.collection('requests').where('uid', '==', currentUser.uid).get();
+            const rows = [];
+            snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+            rows.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+            listEl.innerHTML = rows.length
+                ? rows.map(r => reqCardHtml(r, false)).join('')
+                : '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:16px;">لسه مبعتش طلبات. اكتب أول طلب فوق ☝️</p>';
+        } catch (e) {
+            listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:16px;">مش قادر يحمل الطلبات دلوقتي</p>';
+        }
+        const adminBox = document.getElementById('requests-admin');
+        if (currentUser.email === ADMIN_EMAIL) {
+            adminBox.classList.remove('hidden');
+            const al = document.getElementById('requests-admin-list');
+            al.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">بيحمل...</p>';
+            try {
+                const snap2 = await db.collection('requests').get();
+                const rows2 = [];
+                snap2.forEach(d => rows2.push({ id: d.id, ...d.data() }));
+                rows2.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+                al.innerHTML = rows2.length ? rows2.map(r => reqCardHtml(r, true)).join('') : '<p style="font-size:13px; color:var(--text-muted);">مفيش طلبات لسه</p>';
+            } catch (e) { al.innerHTML = '<p style="font-size:13px; color:var(--text-muted);">مش قادر يحمل</p>'; }
+        } else {
+            adminBox.classList.add('hidden');
+        }
+    }
+    async function setRequestStatus(id, val) {
+        try {
+            await db.collection('requests').doc(id).update({ status: val });
+            showToast('الحالة اتحدثت ✅');
+            renderRequestsPage();
+        } catch (e) { showToast('مش مسموح ليك تغير الحالة'); }
+    }
+
+
+    /* ================== PWA: تثبيت التطبيق ================== */
+    let deferredInstallPrompt = null;
+    function setPwaTheme(isMale) {
+        const man = document.getElementById('pwa-manifest');
+        const th = document.getElementById('pwa-theme');
+        const ap = document.getElementById('pwa-apple');
+        if (man) man.href = isMale ? 'manifest-boy.json' : 'manifest-girl.json';
+        if (th) th.content = isMale ? '#2563eb' : '#ec4899';
+        if (ap) ap.href = isMale ? 'icon-boy-192.png' : 'icon-girl-192.png';
+    }
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const b = document.getElementById('install-btn');
+        if (b && currentUser && currentUser.gender) b.classList.remove('hidden');
+    });
+    async function installApp() {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const b = document.getElementById('install-btn');
+            if (b) b.classList.add('hidden');
+        } else {
+            showToast('من متصفح الموبايل: افتح القائمة واختار "إضافة إلى الشاشة الرئيسية" 📲');
+        }
+    }
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    }
+
+
+    async function resetPassword() {
+        const em = (document.getElementById('auth-email') || {}).value || '';
+        if (!em || !em.includes('@')) return showToast('اكتب إيميلك الأول في خانة الإيميل');
+        if (!firebaseReady) return showToast('استرجاع الباسورد محتاج إنترنت');
+        try {
+            await firebase.auth().sendPasswordResetEmail(em);
+            showToast('بعتنا لينك استرجاع الباسورد على إيميلك 📧');
+        } catch (e) { showToast('مش قادر نبعت لينك الاسترجاع دلوقتي'); }
+    }
+
+    function logout() {
+        if (firebaseReady && firebase.auth().currentUser) {
+            firebase.auth().signOut().finally(() => {
+                localStorage.removeItem('fitpro_user');
+                currentUser = null;
+                location.reload();
+            });
+        } else {
+            localStorage.removeItem('fitpro_user');
+            currentUser = null;
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
