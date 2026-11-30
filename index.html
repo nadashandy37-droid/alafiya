@@ -774,6 +774,14 @@
         const q = (inp.value || '').trim();
         if (!q) return;
         inp.value = '';
+        const today = toLocalIso(new Date());
+        let lim = null;
+        try { lim = localStorage.getItem('coachLimitDay'); } catch (e) {}
+        if (lim === today) {
+            /* الحد خلص النهارده: الكابتن ساكت تماما لحد بكرة */
+            out.style.display = 'none';
+            return;
+        }
         out.style.display = 'block';
         out.innerText = '...';
         try {
@@ -782,7 +790,13 @@
             if (!txt) throw new Error('empty');
             out.innerText = txt.trim();
         } catch (e) {
-            out.innerText = coachSay('progress');
+            const m = String((e && (e.message || e.code)) || '') + ' ' + String((e && e.customErrorData && e.customErrorData.status) || '');
+            if (/429|quota|RESOURCE_EXHAUSTED|rate.?limit|too many/i.test(m)) {
+                try { localStorage.setItem('coachLimitDay', today); } catch (e2) {}
+                out.innerText = 'انتهى الحد اليومي للرسائل 🙏 هنكمل بكرة.';
+            } else {
+                out.innerText = coachSay('progress');
+            }
         }
     }
 
