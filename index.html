@@ -1992,7 +1992,7 @@
 
 
     async function resetPassword() {
-        const em = (document.getElementById('auth-email') || {}).value || '';
+        const em = ((document.getElementById('login-user') || {}).value || '').trim();
         if (!em || !em.includes('@')) return showToast('اكتب إيميلك الأول في خانة الإيميل');
         if (!firebaseReady) return showToast('استرجاع الباسورد محتاج إنترنت');
         try {
