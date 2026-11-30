@@ -245,6 +245,9 @@
                     <input id="coach-q" placeholder="اسأل كابتنك أي حاجة عن أكلك..." style="flex:1; margin:0; padding:9px 12px; font-size:13px;" onkeydown="if(event.key==='Enter')askCoach()">
                     <button class="btn" style="width:auto; margin:0; padding:9px 16px; font-size:13px;" onclick="askCoach()">اسأل 💬</button>
                 </div>
+                <div style="flex-basis:100%; font-size:11px; line-height:1.6; color:#92400e; background:#fef3c7; border-radius:9px; padding:7px 10px; margin-top:8px; text-align:right;">
+                    ⚠️ الكابتن بيرد على أسئلة الأكل والدايت العامة بس، ومش بديل عن دكتور. متكتبش هنا اسمك ولا وزنك ولا أي معلومات شخصية أو طبية.
+                </div>
                 <div id="coach-a" style="flex-basis:100%; font-size:13px; line-height:1.7; color:var(--text-main); display:none; background:var(--bg-color); padding:9px 12px; border-radius:10px; margin-top:8px;"></div>
             </div>
 
@@ -552,6 +555,7 @@
         messagingSenderId: "617583742015",
         appId: "1:617583742015:web:70a18f40c40301c1f9bc8a"
     };
+    window.__fbConfig = firebaseConfig;
 
     let db = null;
     let firebaseReady = false;
@@ -762,17 +766,8 @@
         return msg;
     }
 
-    /* ================== شات الكابتن: Gemini + بنك احتياطي ================== */
-    const GEMINI_API_KEY = "AQ.Ab8RN6IYmaPRodhdhFvsUz1Jm-HBnrgYNopOQuVxURIhMyJ-6g";
-    const COACH_SYSTEM_PROMPT = 'انت كابتن دايت مصري شخصي (كابتن ماكس للولاد، كابتن ليزا للبنات). اتكلم بالعامية المصرية، باختصار (سطرين أو تلاتة بالكتير)، وبصرامة وحزم في الالتزام بالخطة: مفيش تفاوض على سقف السعرات ومفيش قبول أعذار، لكن باحترام كامل. ممنوع منعاً باتاً أي إهانة أو تعليق سلبي عن شكل الجسم أو الوزن. ممنوع تشجيع المستخدم على أكل أقل من الحد الأدنى الصحي (1200 سعرة يومياً للبنات و1500 للولاد) أو أي سلوك ضار بالصحة؛ لو طلب حاجة كده ارفض بحزم ووجهه لأكل متوازن ونوم وحركة. جاوب في حدود الأكل والدايت والالتزام والوصفات المصرية الدايت؛ لو السؤال بره الموضوع، رجع الكلام للخطة بأدب. شجع على شرب المية والبروتين والتسجيل اليومي.';
-    function coachContextSummary() {
-        if (!currentUser) return '';
-        const data = getDayData();
-        let cals = 0, p = 0;
-        data.meals.forEach(m => { cals += m.cals; p += m.protein; });
-        const isMale = currentUser.gender === 'male';
-        return `بيانات المستخدم: الجنس ${isMale ? 'ولد' : 'بنت'}، السن ${currentUser.age}، الوزن ${currentUser.weight} كجم، المستهدف ${currentUser.targetWeight} كجم، سقف السعرات اليومي ${currentUser.cals}، هدف البروتين ${currentUser.proteinTarget} جرام. النهاردة أكل ${Math.round(cals)} سعرة و ${Math.round(p)} جرام بروتين في ${data.meals.length} وجبة، وشرب ${data.water} كوباية مية. الاستمرارية الحالية ${computeRealStreak()} يوم. ${isAutomaticFreeDay(toLocalIso(new Date())) ? 'النهاردة يوم فري بسقف ' + (currentUser.cals + 500) + ' سعرة.' : ''}`;
-    }
+    /* ================== شات الكابتن: Firebase AI Logic + بنك احتياطي ================== */
+    /* ملاحظة خصوصية: الكابتن مبياخدش أي بيانات من الموقع (لا وزن ولا أكل ولا تاريخ)، بيرد على السؤال المكتوب بس. */
     async function askCoach() {
         const inp = document.getElementById('coach-q');
         const out = document.getElementById('coach-a');
@@ -782,25 +777,14 @@
         out.style.display = 'block';
         out.innerText = '...';
         try {
-            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + GEMINI_API_KEY, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    system_instruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
-                    contents: [{ parts: [{ text: coachContextSummary() + '\n\nسؤال المستخدم: ' + q }] }],
-                    generationConfig: { maxOutputTokens: 220, temperature: 0.7 }
-                })
-            });
-            if (!res.ok) throw new Error('quota');
-            const j = await res.json();
-            const txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
+            if (!window.__coachAI) throw new Error('ai_offline');
+            const txt = await window.__coachAI.ask(q);
             if (!txt) throw new Error('empty');
             out.innerText = txt.trim();
         } catch (e) {
             out.innerText = coachSay('progress');
         }
     }
-
 
     function toLocalIso(d) {
         const x = new Date(d);
@@ -2015,6 +1999,48 @@
             currentUser = null;
             location.reload();
         }
+    }
+</script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app-check.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-ai.js";
+
+    const APP_CHECK_SITE_KEY = "6LcMLjouAAAAAJlq7sr5yFzCNvy6fHDWunFoc19K";
+
+    const COACH_AI_PROMPT = [
+        'انت كابتن دايت مصري (كابتن ماكس للولاد، كابتن ليزا للبنات).',
+        'اتكلم بالعامية المصرية، باختصار (سطرين أو تلاتة بالكتير)، وبصرامة وحزم في الالتزام بالخطة: مفيش تفاوض على سقف السعرات ومفيش قبول أعذار، لكن باحترام كامل.',
+        'ممنوع منعاً باتاً أي إهانة أو تعليق سلبي عن شكل الجسم أو الوزن.',
+        'ممنوع تشجيع المستخدم على أكل أقل من الحد الأدنى الصحي (1200 سعرة يومياً للبنات و1500 للولاد) أو أي سلوك ضار بالصحة؛ لو طلب حاجة كده ارفض بحزم ووجهه لأكل متوازن ونوم وحركة.',
+        'جاوب في حدود الأكل والدايت والالتزام والوصفات المصرية الدايت بس؛ لو السؤال بره الموضوع، رجع الكلام للخطة بأدب.',
+        'مهم: انت مش دكتور. أي سؤال طبي (أدوية، أمراض، تحاليل، حمل، أعراض) ارفض الإجابة واطلب منه يراجع دكتور، ولو السؤال فيه خطر واضح (ألم شديد، إغماء، حمية قاسية جداً) قوله يكلم دكتور فوراً.',
+        'لو المستخدم كتب بيانات شخصية (اسم، تليفون، عنوان، وزن، سن)، متكررهاش ومتسألش عنها تاني، وكمّل الرد على الجزء العام من السؤال بس.',
+        'شجع على شرب المية والبروتين والتسجيل اليومي.'
+    ].join(' ');
+
+    try {
+        const cfg = window.__fbConfig;
+        if (cfg && cfg.apiKey) {
+            const aiApp = initializeApp(cfg, 'alafiya-ai');
+            initializeAppCheck(aiApp, {
+                provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+                isTokenAutoRefreshEnabled: true
+            });
+            const model = getGenerativeModel(getAI(aiApp, { backend: new GoogleAIBackend() }), {
+                model: 'gemini-3.5-flash-lite',
+                systemInstruction: COACH_AI_PROMPT,
+                generationConfig: { maxOutputTokens: 240, temperature: 0.7 }
+            });
+            window.__coachAI = {
+                ask: async (q) => {
+                    const res = await model.generateContent(q);
+                    return res.response.text();
+                }
+            };
+        }
+    } catch (e) {
+        console.warn('coach ai init failed', e);
     }
 </script>
 </body>
