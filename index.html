@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link id="pwa-manifest" rel="manifest" href="manifest-girl.json">
     <meta id="pwa-theme" name="theme-color" content="#ec4899">
-    <link id="pwa-apple" rel="apple-touch-icon" href="icon-girl-192.png">
+    <link id="pwa-apple" rel="apple-touch-icon" href="icon-duo-192.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1969,7 +1969,7 @@
         const ap = document.getElementById('pwa-apple');
         if (man) man.href = isMale ? 'manifest-boy.json' : 'manifest-girl.json';
         if (th) th.content = isMale ? '#2563eb' : '#ec4899';
-        if (ap) ap.href = isMale ? 'icon-boy-192.png' : 'icon-girl-192.png';
+        if (ap) ap.href = 'icon-duo-192.png';
     }
     window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
