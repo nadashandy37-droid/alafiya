@@ -2226,14 +2226,36 @@
         document.getElementById('del-acc-yes').onclick = async () => {
             const yes = document.getElementById('del-acc-yes'); yes.disabled = true; yes.innerText = 'ثانية واحدة...';
             try { await deleteAccountAndRestart(email, pass); o.remove(); }
-            catch (e) { o.remove(); showToast(e && (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-login-credentials') ? 'كلمة السر غلط. جربي "نسيت الباسورد؟" الأول' : 'معرفتش أمسح الحساب دلوقتي، جربي تاني'); }
+            catch (e) { o.remove(); if (e && e.code === 'cancelled') return; showToast(e && (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-login-credentials') ? 'كلمة السر غلط. جربي "نسيت الباسورد؟" الأول' : 'معرفتش أمسح الحساب دلوقتي، جربي تاني'); }
         };
+    }
+
+    function askPasswordForDelete() {
+        return new Promise(resolve => {
+            const o = document.createElement('div');
+            o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;';
+            o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;direction:rtl;">'
+              + '<p style="font-size:14px;color:#1e293b;line-height:1.7;">عشان الأمان، اكتبي كلمة السر مرة واحدة بس لتأكيد المسح:</p>'
+              + '<input id="del-pass-in" type="password" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-top:8px;box-sizing:border-box;">'
+              + '<button id="del-pass-ok" style="width:100%;padding:12px;border:0;border-radius:10px;background:#ef4444;color:#fff;font-weight:bold;margin-top:8px;">تأكيد</button>'
+              + '<button id="del-pass-no" style="width:100%;padding:12px;border:0;border-radius:10px;background:#e2e8f0;color:#1e293b;font-weight:bold;margin-top:8px;">رجوع</button></div>';
+            document.body.appendChild(o);
+            document.getElementById('del-pass-ok').onclick = () => { const v = document.getElementById('del-pass-in').value; o.remove(); resolve(v || null); };
+            document.getElementById('del-pass-no').onclick = () => { o.remove(); resolve(null); };
+        });
     }
 
     async function deleteAccountAndRestart(email, pass) {
         let user = firebase.auth().currentUser;
         if (!user) { const cred = await firebase.auth().signInWithEmailAndPassword(email, pass); user = cred.user; }
         const uid = user.uid; email = user.email || email;
+        // لو الدخول قديم، نتأكد من الباسورد الأول قبل ما نمسح أي بيانات (عشان مفيش مسح نص نص)
+        const lastIn = user.metadata && user.metadata.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : 0;
+        if (!lastIn || Date.now() - lastIn > 4 * 60 * 1000) {
+            const p = await askPasswordForDelete();
+            if (!p) throw { code: 'cancelled' };
+            await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, p));
+        }
         const ref = db.collection('users').doc(uid);
         const rm = async (q) => { try { const s = await q.get(); await Promise.all(s.docs.map(d => d.ref.delete().catch(() => {}))); } catch (e) {} };
         await rm(ref.collection('logs'));
