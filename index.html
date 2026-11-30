@@ -157,7 +157,8 @@
 <div class="app-shell">
 
     <!-- شاشة تسجيل الدخول -->
-    <div id="auth-screen" class="onboarding-card">
+    <div id="boot-splash" style="text-align:center;padding:90px 20px;color:var(--text-muted);font-size:15px;">⏳ ثانية واحدة...</div>
+    <div id="auth-screen" class="onboarding-card hidden">
         <h2 style="text-align: center; margin-bottom: 8px;">أهلاً بيك في العافية 💪</h2>
         <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">سجل دخولك أو اعمل حساب جديد، وتقدمك هيتحفظ على حسابك من أي جهاز</p>
         <div class="auth-tabs">
@@ -1072,29 +1073,42 @@
     }
 
     /* ================== الأونبوردنج ================== */
-    window.onload = function() {
+    function bootApp() {
         const local = JSON.parse(localStorage.getItem('fitpro_user') || 'null');
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
         if (firebaseReady) {
-            firebase.auth().onAuthStateChanged(async (u) => {
+            let shownCached = false;
+            // لو فيه حساب محفوظ على الجهاز، نفتح التطبيق علطول من غير ما نستنى النت
+            if (local && local.uid && local.ready) {
+                currentUser = local;
+                shownCached = true;
+                routeAfterAuth();
+            }
+            const startListener = () => firebase.auth().onAuthStateChanged(async (u) => {
                 if (u) {
-                    if (!currentUser || currentUser.uid !== u.uid) {
-                        await loadRemoteProfile(u.uid, u.email);
-                    }
+                    await loadRemoteProfile(u.uid, u.email);
                     routeAfterAuth();
+                    shownCached = true;
                 } else {
                     currentUser = null;
+                    shownCached = false;
                     showOnboarding('auth-screen');
                 }
             });
+            try {
+                firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(startListener, startListener);
+            } catch (e) { startListener(); }
         } else {
             currentUser = local;
             routeAfterAuth();
         }
-    };
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
+    else bootApp();
 
     function showOnboarding(id) {
-        ['auth-screen', 'gender-screen', 'setup-screen', 'main-app'].forEach(s => {
-            document.getElementById(s).classList.add('hidden');
+        ['boot-splash', 'auth-screen', 'gender-screen', 'setup-screen', 'main-app'].forEach(s => {
+            const el = document.getElementById(s); if (el) el.classList.add('hidden');
         });
         document.getElementById(id).classList.remove('hidden');
     }
