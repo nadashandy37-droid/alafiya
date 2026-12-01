@@ -429,7 +429,7 @@
                     <span>وصفات</span>
                 </div>
                 <div class="nav-item" onclick="switchPage('requests', this)">
-                    <span class="nav-icon">📮</span>
+                    <span class="nav-icon" style="position:relative;">📮<span id="req-dot" class="hidden" style="position:absolute; top:-2px; right:-6px; width:9px; height:9px; background:#e53935; border-radius:50%; border:1.5px solid #fff;"></span></span>
                     <span>طلبات</span>
                 </div>
                 <div class="nav-item active" onclick="switchPage('log', this)">
@@ -2130,6 +2130,19 @@
                </select>`
             : `<span style="font-size:11px; font-weight:bold; background:var(--primary-light); color:var(--primary-dark); padding:4px 10px; border-radius:12px;">${REQ_STATUS[r.status] || REQ_STATUS.new}</span>`;
         const ownerLine = isAdminView ? `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">👤 ${escH(r.name || r.email || 'مستخدم')}</div>` : '';
+        let replyHtml = '';
+        if (r.reply) {
+            replyHtml = `<div style="margin-top:10px; background:var(--primary-light); border-radius:12px; padding:10px 12px;">
+                <div style="font-size:11px; font-weight:bold; color:var(--primary-dark); margin-bottom:4px;">💬 nada shandy</div>
+                <div style="font-size:14px; line-height:1.7; color:var(--text-main); white-space:pre-wrap;">${escH(r.reply)}</div>
+            </div>`;
+        }
+        if (isAdminView) {
+            replyHtml += `<div style="margin-top:10px;">
+                <textarea id="reply-ta-${r.id}" rows="2" placeholder="اكتب ردك هنا..." style="width:100%; border:1.5px solid var(--border-color); border-radius:12px; padding:10px; font-family:inherit; font-size:13px; resize:vertical; background:var(--card-bg,#fff); color:var(--text-main);"></textarea>
+                <button class="btn" style="margin-top:6px;" onclick="sendReply('${r.id}')">إرسال</button>
+            </div>`;
+        }
         return `<div style="background:var(--card-bg,#fff); border:1.5px solid var(--border-color); border-radius:14px; padding:12px; margin-bottom:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 ${statusControl}
@@ -2137,6 +2150,7 @@
             </div>
             ${ownerLine}
             <div style="font-size:14px; line-height:1.7; color:var(--text-main);">${escH(r.text)}</div>
+            ${replyHtml}
         </div>`;
     }
     async function renderRequestsPage() {
@@ -2152,6 +2166,9 @@
             const rows = [];
             snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
             rows.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+            let lat = 0; rows.forEach(r => { if (r.repliedAt && r.repliedAt.seconds) lat = Math.max(lat, r.repliedAt.seconds); });
+            if (lat) localStorage.setItem(replyKey(), String(lat));
+            const dotEl = document.getElementById('req-dot'); if (dotEl) dotEl.classList.add('hidden');
             listEl.innerHTML = rows.length
                 ? rows.map(r => reqCardHtml(r, false)).join('')
                 : '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:16px;">لسه مبعتش طلبات. اكتب أول طلب فوق ☝️</p>';
@@ -2174,6 +2191,35 @@
             adminBox.classList.add('hidden');
         }
     }
+    async function sendReply(id) {
+        const ta = document.getElementById('reply-ta-' + id);
+        const text = ta ? (ta.value || '').trim() : '';
+        if (!text) return showToast('اكتب الرد الأول');
+        try {
+            await db.collection('requests').doc(id).update({
+                reply: text,
+                repliedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                status: 'done'
+            });
+            showToast('الرد اتبعت ✅');
+            renderRequestsPage();
+        } catch (e) { showToast('مش مسموح ليك ترد'); }
+    }
+    function replyKey() { return 'alafiya_reply_seen_' + (currentUser && currentUser.uid); }
+    async function checkReplyDot(markSeen) {
+        const dot = document.getElementById('req-dot');
+        if (!dot || !firebaseReady || !db || !currentUser || !currentUser.uid || String(currentUser.uid).indexOf('local_') === 0) return;
+        try {
+            const snap = await db.collection('requests').where('uid', '==', currentUser.uid).get();
+            let latest = 0;
+            snap.forEach(d => { const t = d.data().repliedAt; if (t && t.seconds) latest = Math.max(latest, t.seconds); });
+            if (markSeen) { if (latest) localStorage.setItem(replyKey(), String(latest)); dot.classList.add('hidden'); return; }
+            const seen = Number(localStorage.getItem(replyKey()) || 0);
+            dot.classList.toggle('hidden', !(latest > seen));
+        } catch (e) {}
+    }
+    setTimeout(() => checkReplyDot(false), 4000);
+    setInterval(() => checkReplyDot(false), 120000);
     async function setRequestStatus(id, val) {
         try {
             await db.collection('requests').doc(id).update({ status: val });
