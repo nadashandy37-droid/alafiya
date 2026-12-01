@@ -1,4 +1,4 @@
-const CACHE = 'alafiya-v14';
+const CACHE = 'alafiya-v15';
 const SHELL = ['./index.html', './manifest-boy.json', './manifest-girl.json', './captain-max.jpg', './captain-lisa.jpg',
   './icon-boy-192.png', './icon-boy-512.png', './icon-girl-192.png', './icon-girl-512.png',
   './icon-duo-192.png', './icon-duo-512.png', './icon-duo-maskable-192.png', './icon-duo-maskable-512.png',
